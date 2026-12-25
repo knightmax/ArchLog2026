@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="AL S1 · MVC">
+    <meta name="theme-color" content="#0d0f14">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='38' fill='%230d0f14'/%3E%3Crect x='14' y='14' width='152' height='152' rx='28' fill='none' stroke='%23ff3300' stroke-width='8'/%3E%3Ctext x='90' y='108' text-anchor='middle' font-family='system-ui,sans-serif' font-weight='900' font-size='64' fill='%23ff3300'%3ES1%3C/text%3E%3C/svg%3E">
+    <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22AL%20Session%201%20%E2%80%94%20MVC%22%2C%22short_name%22%3A%22AL%20S1%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230d0f14%22%2C%22theme_color%22%3A%22%23ff3300%22%7D">
+    <title>Notes Oral · S1 MVC & Fondations</title>
+    <style>
+        :root {
+            --bg: #0d0f14;
+            --surface: #161a23;
+            --text: #f3f4f6;
+            --muted: #9ca3af;
+            --accent: #ff441a;
+            --accent-bg: rgba(255, 68, 26, 0.16);
+            --border: rgba(255, 255, 255, 0.1);
+            --font-scale: 1;
+        }
+        body.light {
+            --bg: #ffffff;
+            --surface: #f3f4f6;
+            --text: #111827;
+            --muted: #4b5563;
+            --accent: #e02d00;
+            --accent-bg: rgba(224, 45, 0, 0.1);
+            --border: rgba(0, 0, 0, 0.12);
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body {
+            margin: 0; padding: 0; height: 100%; overflow: hidden;
+            background: var(--bg); color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
+        }
+        #progress {
+            position: fixed; top: env(safe-area-inset-top, 0px); left: 0; height: 3px;
+            background: var(--accent); width: 3%; z-index: 30; transition: width 0.2s ease;
+        }
+        header {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+            padding: calc(env(safe-area-inset-top, 0px) + 5px) 10px 5px;
+            background: color-mix(in srgb, var(--bg) 90%, transparent);
+            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between; gap: 6px;
+        }
+        .badge-deck {
+            background: var(--accent); color: #fff; font-weight: 800; font-size: 11.5px;
+            padding: 3px 7px; border-radius: 5px; letter-spacing: 0.03em; text-decoration: none;
+        }
+        .btn-top {
+            background: var(--surface); color: var(--text); border: 1px solid var(--border);
+            border-radius: 7px; padding: 4px 8px; font-size: 12.5px; font-weight: 700;
+            cursor: pointer; font-variant-numeric: tabular-nums;
+        }
+        .controls { display: flex; align-items: center; gap: 5px; }
+        #deck {
+            height: 100vh; height: 100dvh;
+            overflow-y: scroll; scroll-snap-type: y mandatory;
+            overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch;
+        }
+        .card {
+            height: 100vh; height: 100dvh; overflow: hidden;
+            scroll-snap-align: start; scroll-snap-stop: always;
+            padding: calc(env(safe-area-inset-top, 0px) + 41px) 10px calc(env(safe-area-inset-bottom, 0px) + 6px);
+            display: flex; flex-direction: column; justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+        }
+        .card.zoomed { height: auto; min-height: 100vh; min-height: 100dvh; overflow: visible; }
+        .card-head { margin-bottom: 4px; flex-shrink: 0; }
+        .meta {
+            display: flex; align-items: center; justify-content: space-between;
+            font-size: 11px; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent);
+            margin-bottom: 1px;
+        }
+        .meta .timing { color: var(--muted); font-weight: 600; text-transform: none; letter-spacing: 0; }
+        h1 {
+            margin: 0; padding-bottom: 4px; border-bottom: 1px solid var(--border);
+            font-size: clamp(18px, 5vw, 22px); line-height: 1.14;
+            font-weight: 800; color: var(--text);
+        }
+        .points-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+        .card.zoomed .points-wrap { overflow: visible; }
+        ul.points {
+            list-style: none; margin: 0; padding: 2px 0;
+            display: flex; flex-direction: column; justify-content: space-evenly;
+            gap: var(--gap, 8px); flex: 1;
+        }
+        ul.points > li {
+            border-left: 3px solid var(--accent); padding-left: 8px;
+            font-size: var(--fs, 19px); line-height: 1.29; color: var(--text);
+            overflow-wrap: break-word;
+        }
+        ul.points > li strong { font-weight: 800; color: #ffffff; }
+        body.light ul.points > li strong { color: #000000; }
+        .tag {
+            display: inline-block; font-size: calc(var(--fs, 19px) * 0.62); font-weight: 800;
+            text-transform: uppercase; letter-spacing: 0.05em;
+            background: var(--accent-bg); color: var(--accent);
+            padding: 1px 5px; border-radius: 4px; margin-right: 5px; vertical-align: 1px;
+        }
+        .sub {
+            display: block; color: var(--muted);
+            font-size: calc(var(--fs, 19px) * 0.88); line-height: 1.25; margin-top: 2px;
+        }
+        code {
+            font-family: ui-monospace, "SF Mono", Menlo, monospace;
+            font-size: 0.88em; background: var(--surface); padding: 1px 4px;
+            border-radius: 4px; color: var(--accent);
+        }
+        .next-hint {
+            flex-shrink: 0; font-size: 11.5px; color: var(--muted);
+            padding-top: 4px; border-top: 1px dashed var(--border);
+            display: flex; justify-content: space-between; align-items: center; gap: 8px;
+        }
+        .next-hint .next-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #drawer {
+            position: fixed; inset: 0; z-index: 50; background: var(--bg);
+            display: none; flex-direction: column;
+            padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px calc(env(safe-area-inset-bottom, 0px) + 14px);
+        }
+        #drawer.open { display: flex; }
+        .drawer-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+        .drawer-list { overflow-y: auto; flex: 1; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+        .drawer-item {
+            text-align: left; background: var(--surface); color: var(--text);
+            border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+            font-size: 15px; font-weight: 600; cursor: pointer;
+        }
+        .drawer-item.active { border-color: var(--accent); color: var(--accent); }
+    </style>
+</head>
+<body>
+<div id="progress"></div>
+<header>
+    <div class="controls">
+        <a class="badge-deck" href="index.html">S1 · MVC</a>
+        <button class="btn-top" id="slideBtn" type="button">01 / 34 ▾</button>
+    </div>
+    <div class="controls">
+        <button class="btn-top" id="timerBtn" type="button" title="Tap: start/pause · Double-tap: reset">00:00</button>
+        <button class="btn-top" id="fontBtn" type="button">A+</button>
+        <button class="btn-top" id="themeBtn" type="button">☀</button>
+    </div>
+</header>
+
+<main id="deck"></main>
+
+<div id="drawer">
+    <div class="drawer-head">
+        <strong>Aller à la slide (Session 1)</strong>
+        <button class="btn-top" id="closeDrawer" type="button">Fermer ✕</button>
+    </div>
+    <div class="drawer-list" id="drawerList"></div>
+</div>
+
+<script>
+const SLIDES = [
+  {
+    sec: "Ouverture · Session 1", time: "T+0h00 (4h)",
+    title: "MVC & Fondations",
+    bullets: [
+      ["CADRAGE", "Objectif des 4h : comprendre POURQUOI les architectures existent avant le COMMENT"],
+      ["FIL ROUGE", "UniCafé construit 3 fois sur le semestre (MVC → Hexagonal → Modular Monolith) sous l'effet de chocs métier"],
+      ["RYTHME", "45m Fondations · 30m Historique · 45m MVC · 45m SOLID · 30m Démo · 20m ArchUnit · 25m IA"],
+      ["POSTURE", "En M1 : fini le code jetable après le rendu — on conçoit pour une équipe et pour durer"],
+      ["SONDAGE RAPIDE", "Mains levées : qui a déjà fait du Spring Boot ? Qui a déjà souffert sur du code legacy en stage/alternance ?"]
+    ]
+  },
+  {
+    sec: "01 · Fondations", time: "T+0h05",
+    title: "Pourquoi l'architecture ?",
+    bullets: [
+      ["STORY", "Mémo interne Jeff Bezos (Amazon, 2002) — raconté par Steve Yegge", "« Toute communication passe par une interface de service. Pas d'accès BDD direct entre équipes. Quiconque ne le fait pas sera licencié. »"],
+      ["IMPACT", "Force Amazon à penser API-first → naissance directe d'AWS quelques années plus tard"],
+      ["QUESTION SALLE", "« Quel rapport entre un mémo RH/organisationnel et l'architecture logicielle ? » → C'est une décision structurante"],
+      ["CITATION", "Ralph Johnson : les décisions qu'on regrette de ne pas avoir prises juste dès le départ"],
+      ["5 QUALITÉS", "Maintenabilité (10+ ans) · Évolutivité · Testabilité sans tout déployer · Collaboration multi-équipes · Performance structurelle"]
+    ]
+  },
+  {
+    sec: "01 · Fondations", time: "T+0h12",
+    title: "Coût du changement (Boehm)",
+    bullets: [
+      ["RÉFÉRENCE", "Barry Boehm (1981) — publié avant le Web et l'Agile, pourtant toujours vérifié"],
+      ["ÉCHELLE", "Corriger un défaut structurel : ×1 en conception → ×6 en dev → ×15 en test → ×100 en prod"],
+      ["EXEMPLE LOCAL", "ADEO (maison mère Leroy Merlin, Lezennes) — refonte du catalogue produit pour 45 pays", "Modèle historique sans séparation claire : toucher une table cassait des dizaines d'intégrations → chantier sur plusieurs années"],
+      ["MESSAGE CLÉ", "L'architecture = un investissement aujourd'hui pour aplatir la courbe du changement demain"],
+      ["LIEN TP", "Vous allez vivre exactement cette courbe entre la Session 2 et la Session 4"]
+    ]
+  },
+  {
+    sec: "01 · Fondations", time: "T+0h18",
+    title: "Qu'est-ce que l'architecture ?",
+    bullets: [
+      ["DÉFINITION FOWLER", "« Les décisions structurantes difficiles et coûteuses à changer une fois prises »"],
+      ["IEEE 1471", "Composants fondamentaux + relations entre eux + principes qui guident leur évolution"],
+      ["ROBERT C. MARTIN", "Une bonne architecture maximise le nombre de décisions NON encore prises (différer le choix BDD, framework, broker)"],
+      ["ARCHITECTURE ≠ DESIGN", "Changer un nom de variable ou un tri = design local ; choisir comment le métier parle à la BDD = architecture"],
+      ["RÈGLE DU COURS", "Pas de « meilleure architecture » universelle — uniquement des compromis adaptés à un contexte"]
+    ]
+  },
+  {
+    sec: "02 · Couplage & Cohésion", time: "T+0h24",
+    title: "Couplage",
+    bullets: [
+      ["DÉFINITION", "Degré de dépendance entre deux modules A et B — Objectif : MINIMISER"],
+      ["SYMPTÔME", "Modifier A oblige à recompiler / modifier / retester B, C et D (effet domino)"],
+      ["ÉCHELLE À L'ÉCRAN", "Du pire au meilleur : Content (accès interne direct) → Common (état global partagé) → Control (booléen/flag qui pilote l'autre) → Stamp (gros objet partagé) → Data (simples paramètres typés)"],
+      ["EXEMPLE JAVA", "Passer toute une `@Entity` JPA de 25 champs à une méthode qui n'a besoin que d'un `priceCents` = Stamp coupling inutile"],
+      ["QUESTION SALLE", "« Comment réduire le couplage entre deux classes concrètes en Java ? » → Introduire une interface / un contrat"]
+    ]
+  },
+  {
+    sec: "02 · Couplage & Cohésion", time: "T+0h30",
+    title: "Cohésion",
+    bullets: [
+      ["DÉFINITION", "Degré de solidarité logique des éléments AU SEIN d'un même module — Objectif : MAXIMISER"],
+      ["FORMULE MÉMO", "Ce qui change ensemble doit vivre ensemble ; ce qui change pour des raisons différentes doit être séparé"],
+      ["ÉCHELLE À L'ÉCRAN", "Fonctionnelle (1 rôle métier précis — visé) → Séquentielle → Communicationnelle → Temporelle (ex. `initAllAtStartup()`) → Coïncidentelle"],
+      ["ANTI-EXEMPLE", "Les fameuses classes `Utils`, `Helper`, `CommonManager` = cohésion coïncidentelle (poubelle fourre-tout)"],
+      ["DUO INDISSOCIABLE", "Boussole de tout le semestre : Couplage FAIBLE entre modules + Cohésion FORTE dans chaque module"]
+    ]
+  },
+  {
+    sec: "02 · Dette Technique", time: "T+0h36",
+    title: "Dette technique",
+    bullets: [
+      ["MÉTAPHORE", "Ward Cunningham (1992) : emprunter = livrer plus vite aujourd'hui, mais payer des intérêts (ralentissement) à chaque sprint suivant"],
+      ["ATTENTION", "Du code sale écrit par négligence sans comprendre n'est pas un emprunt stratégique, c'est juste un défaut"],
+      ["QUADRANT DE FOWLER", "Croise Prudent vs Imprudent × Délibéré vs Involontaire", "Délibéré + Prudent : « On livre en H2 pour valider le besoin, on isole pour migrer vers Postgres en S4 »"],
+      ["DANGER", "Imprudent + Délibéré (« Pas le temps pour le design ») → faillite technique, vélocité qui tend vers zéro"],
+      ["LIEN ADR", "Une dette prudente et délibérée se documente dans un ADR avec son plan de remboursement"]
+    ]
+  },
+  {
+    sec: "03 · Historique", time: "T+0h45",
+    title: "Styles architecturaux (1970s → 2020s)",
+    bullets: [
+      ["FIL CONDUCTEUR", "L'histoire de l'architecture n'est pas une mode : chaque style résout la douleur d'échelle du précédent"],
+      ["REPÈRES CLÉS", "70s Monolithe · 80s Client-Serveur · 90s N-Tier · 2000s SOA/ESB (couplage central lourd)"],
+      ["TOURNANT MÉTIER", "Evans 2003 (DDD) → Cockburn 2005 (Hexagonal) → Martin 2012 (Clean) : remettre le domaine au centre"],
+      ["TOURNANT DISTRIBUÉ", "Fowler & Lewis 2014 (Microservices) → retour de balancier années 2020 : Modular Monolith (« Monolith First »)"],
+      ["REPÈRE CULTUREL", "Parnas (1972) sur le masquage d'information = ancêtre direct de tous nos modules modernes"]
+    ]
+  },
+  {
+    sec: "03 · Conway", time: "T+0h55",
+    title: "Loi de Conway (1968)",
+    bullets: [
+      ["CITATION", "Melvin Conway (Datamation, 1968) : l'architecture d'un logiciel finit toujours par copier la structure de communication de l'organisation"],
+      ["HISTOIRE", "Ignorée pendant 30 ans, redécouverte avec l'explosion des microservices dans les années 2010"],
+      ["AMAZON", "Two-pizza teams (6-8 personnes autonomes de bout en bout) → produit naturellement des services découplés"],
+      ["QUESTION SALLE", "« 1 équipe unique de 20 devs backend produit quoi ? » → 1 monolithe. « 4 équipes de 5 devs ? » → 4 services"],
+      ["TEASER S5", "Manœuvre de Conway inversée : organiser les équipes selon l'architecture cible voulue (revu en Session 5)"]
+    ]
+  },
+  {
+    sec: "03 · N-Tier", time: "T+1h02",
+    title: "Architecture N-Tier",
+    bullets: [
+      ["PRINCIPE", "Découpage horizontal par responsabilité technique : Présentation → Métier → Accès aux données"],
+      ["RÈGLE STRICTE", "Chaque couche n'appelle QUE la couche immédiatement inférieure (pas de court-circuit Présentation → BDD)"],
+      ["POURQUOI POPULAIRE", "Simple à comprendre, naturel à organiser en packages (`controller`, `service`, `repository`), standard industriel des années 90-2010"],
+      ["ANALOGIE", "Chaîne de montage bien rangée par métier technique"],
+      ["MAIS...", "Regardez bien le sens des flèches sur le schéma : Métier pointe vers Accès données → c'est là que naît le piège (slide suivante)"]
+    ]
+  },
+  {
+    sec: "03 · N-Tier", time: "T+1h08",
+    title: "Limites du N-Tier",
+    bullets: [
+      ["GRAVITÉ ARCHITECTURALE", "Toutes les flèches coulent vers le bas → la base de données devient le centre de gravité réel de l'application"],
+      ["CONTAMINATION", "Les `@Entity`, `@Column`, `@OneToMany` remontent dans le Service, parfois jusqu'au JSON du Controller"],
+      ["TESTABILITÉ DÉGRADÉE", "Tester une règle de calcul de panier oblige à démarrer JPA / H2 ou mocker lourdement"],
+      ["RIGIDITÉ", "Changer de SGBD ou de techno de persistance traverse toutes les couches supérieures"],
+      ["NUANCE", "Excellent point de départ pour un projet simple (notre Phase 1), insuffisant dès que le métier et l'infra divergent"]
+    ]
+  },
+  {
+    sec: "04 · MVC", time: "T+1h15",
+    title: "Model View Controller",
+    bullets: [
+      ["ORIGINE", "Trygve Reenskaug (1979, Xerox PARC sur Smalltalk-80) — pensé initialement pour les interfaces graphiques desktop"],
+      ["3 RÔLES", "Model = état + règles métier · View = représentation (HTML ou JSON en API REST) · Controller = chef d'orchestre d'entrée"],
+      ["VARIANTES À CONNAÎTRE", "MVP (Presenter pilote une vue passive) · MVVM (data-binding front React/Vue/Angular) · MVC2 Front Controller (Spring MVC)"],
+      ["EN API REST", "La « View » n'est plus une page JSP/Thymeleaf, c'est la représentation JSON sérialisée à partir d'un DTO"],
+      ["CONFUSION FRÉQUENTE", "Le Model au sens MVC n'est PAS juste une classe `@Entity` anémique : c'est toute la couche métier (Services + objets métier)"]
+    ]
+  },
+  {
+    sec: "04 · MVC", time: "T+1h22",
+    title: "MVC — Forces & Limites",
+    bullets: [
+      ["FORCES", "Clarté immédiate, onboarding ultra-rapide en équipe, écosystème Spring redoutablement productif, parallélisation Front / Back"],
+      ["LIMITE #1 : FAT CONTROLLER", "Tendance naturelle à glisser des `if` métier, des calculs de prix et des requêtes dans le Controller (God Object)"],
+      ["LIMITE #2 : MODÈLE ANÉMIQUE", "Entités réduites à des sacs de getters/setters + Services géants de 1500 lignes"],
+      ["LIMITE #3 : COUPLAGE JPA", "Aucune barrière native entre l'objet métier et la ligne SQL"],
+      ["RÈGLE EN TP1", "Discipline stricte : Controller ultra-fin (0 logique métier), DTOs records dédiés en entrée/sortie, logique dans les Services"]
+    ]
+  },
+  {
+    sec: "04 · Spring MVC", time: "T+1h30",
+    title: "Spring MVC — Flux HTTP (Diagramme séquence)",
+    bullets: [
+      ["FRONT CONTROLLER", "Point d'entrée unique : `DispatcherServlet` intercepte toutes les requêtes HTTP entrantes"],
+      ["CHEMIN ALLER", "`Client` → `DispatcherServlet` (routage URL/verbe) → `Controller` (validation `@Valid`, extraction params) → `Service` (logique métier) → `Repository` → `DB`"],
+      ["CHEMIN RETOUR", "`Entity` remonte au `Service` → transformation en `DTO Response` → sérialisation JSON par Jackson → réponse HTTP typée"],
+      ["PIÈGE À POINTER", "La transformation `Entity ↔ DTO` doit s'arrêter avant la sortie : ne JAMAIS sérialiser une `@Entity` directement (fuites BDD, boucles infinies Hibernate, faille Mass Assignment)"],
+      ["QUESTION SALLE", "« Qui gère `@Transactional` dans cette chaîne ? » → Le `Service`, jamais le `Controller`"]
+    ]
+  },
+  {
+    sec: "04 · Spring MVC", time: "T+1h37",
+    title: "Spring MVC — Controller",
+    bullets: [
+      ["LECTURE DU CODE", "Pointer `@RestController` + `@RequestMapping(\"/api/products\")` : ressource nommée au pluriel, pas de verbe dans l'URL"],
+      ["INJECTION", "`private final ProductService service;` injecté par constructeur → immuable, testable sans conteneur Spring, dépendances visibles"],
+      ["RESPONSABILITÉ UNIQUE", "Traduire HTTP ↔ Java : lire `@PathVariable` / `@RequestBody`, valider `@Valid`, fixer le code HTTP (`201 Created` sur POST), déléguer 100 % du travail au `service`"],
+      ["TAILLE CIBLE", "Une méthode de Controller fait 3 à 5 lignes — au-delà, c'est de la logique métier déguisée"],
+      ["ERREURS PROPRES", "Exceptions métier traduites centralement par `@RestControllerAdvice` en RFC 9457 `ProblemDetail`"]
+    ]
+  },
+  {
+    sec: "04 · Spring MVC", time: "T+1h43",
+    title: "Service & Repository",
+    bullets: [
+      ["COUCHE SERVICE", "`@Service` porte les invariants métier, les calculs (ex. total panier en centimes, max 5 articles) et la frontière transactionnelle"],
+      ["MAPPING", "`ProductMapper::toResponse` : le Service ou le Controller expose un `record` immuable, pas l'entité"],
+      ["SPRING DATA JPA", "`interface ProductRepository extends JpaRepository<Product, UUID>` : zéro SQL boilerplate, implémentation générée au démarrage par proxy dynamique"],
+      ["PIÈGE H2 → POSTGRES", "Éviter absolument `@Query(nativeQuery = true)` avec du dialecte SQL spécifique H2 → prépare la survie au Changement #1"],
+      ["TESTABILITÉ", "Service testable unitairement en mockant l'interface `ProductRepository`"]
+    ]
+  },
+  {
+    sec: "04 · Spring MVC", time: "T+1h49",
+    title: "Annotations clés",
+    bullets: [
+      ["ROUTAGE HTTP", "`@RestController` (`@Controller` + `@ResponseBody`), `@RequestMapping`, `@GetMapping`, `@PostMapping`, `@PutMapping`, `@DeleteMapping`"],
+      ["EXTRACTION ENTRÉES", "`@PathVariable` (identifiant ressource `/orders/{id}`), `@RequestParam` (filtre `?date=2026-09-15`), `@RequestBody` (payload JSON)"],
+      ["GARDE-FOU ENTRÉE", "`@Valid` déclenche Jakarta Validation (`@NotBlank`, `@Min(1)`, `@Max(5)`) AVANT même d'entrer dans votre méthode → rejet `400` automatique"],
+      ["STÉRÉOTYPES", "`@Service` (métier), `@Repository` (traduction exceptions SQL en exceptions Spring Data)"],
+      ["À BANNIR", "`@Autowired` sur un attribut privé — vous verrez dans 10 slides comment ArchUnit le fait échouer à la compilation/test"]
+    ]
+  },
+  {
+    sec: "05 · SOLID", time: "T+2h00 (après pause)",
+    title: "Principes SOLID — Introduction",
+    bullets: [
+      ["ORIGINE", "Formalisés par Robert C. Martin (années 2000) en synthétisant Liskov, Meyer et Parnas"],
+      ["OBJECTIF", "Traduire concrètement « couplage faible & cohésion forte » à l'échelle des classes et interfaces orientées objet"],
+      ["PAS DU DOGME", "Ce sont des détecteurs d'odeurs de code (code smells), pas une religion pour multiplier les interfaces inutiles"],
+      ["LES 2 STARS DU COURS", "Insister particulièrement sur **S** (découper proprement) et **D** (Dependency Inversion = la clé de voûte de toute la Session 3)"],
+      ["ATTENTE SOUTENANCE", "Savoir citer et illustrer concrètement au moins 3 principes SOLID sur VOTRE propre code UniCafé"]
+    ]
+  },
+  {
+    sec: "05 · SRP", time: "T+2h06",
+    title: "S — Single Responsibility Principle",
+    bullets: [
+      ["VRAIE DÉFINITION", "« Une seule raison de changer » = **un seul acteur métier** susceptible de demander une évolution (pas « une seule méthode » !)"],
+      ["CODE À L'ÉCRAN", "`OrderService` violé : `calculateTotal()` (direction commerciale/tarifs), `sendConfirmationEmail()` (équipe comm/SMTP), `generatePdfInvoice()` (comptabilité)"],
+      ["CONSÉQUENCE", "Modifier la mise en page du PDF risque de casser le calcul du panier et fait confliter 3 devs sur le même fichier Git"],
+      ["CORRECTION", "3 classes focalisées : `OrderPricing`, `OrderNotifier`, `InvoiceGenerator`"],
+      ["DANS UNICAFÉ", "Ne pas mélanger gestion du catalogue, validation des créneaux de retrait et calcul des points fidélité dans un `UniCafeService` géant"]
+    ]
+  },
+  {
+    sec: "05 · OCP", time: "T+2h13",
+    title: "O — Open / Closed Principle",
+    bullets: [
+      ["ORIGINE", "Bertrand Meyer (1988) : ouvert à l'extension (nouveaux comportements), fermé à la modification (ne pas réouvrir le code testé existant)"],
+      ["CODE À L'ÉCRAN", "Cascade de `if (c.type == GOLD) ... else if (SILVER)` → chaque nouveau tarif étudiant/boursier/personnel oblige à modifier et retester la méthode centrale"],
+      ["PATTERN ASSOCIÉ", "Polymorphisme / **Design Pattern Strategy** (`DiscountPolicy` interface + 1 classe par règle tarifaire)"],
+      ["NUANCE PRAGMATIQUE", "Ne pas sur-abstraire dès le jour 1 s'il n'y a que 2 cas stables ; appliquer OCP là où l'axe de variation métier est avéré"],
+      ["PONT KATA TP1", "C'est exactement l'exercice `PricingPolicy` (`RegularPricing` vs `HappyHourPricing`) que vous coderez sans IA au début du TP1 !"]
+    ]
+  },
+  {
+    sec: "05 · LSP", time: "T+2h20",
+    title: "L — Liskov Substitution Principle",
+    bullets: [
+      ["ORIGINE", "Barbara Liskov (1987, prix Turing) : tout code utilisant un type parent `T` doit fonctionner sans surprise avec n'importe quel sous-type `S`"],
+      ["PIÈGE CLASSIQUE", "`Square extends Rectangle` : mathématiquement un carré est un rectangle, mais **comportementalement** en objet mutable c'est faux !"],
+      ["EXPLICATION CODE", "`setWidth(5)` puis `setHeight(4)` : un client de `Rectangle` attend `area() == 20`, `Square` écrase le côté et renvoie `16` → contrat brisé"],
+      ["SYMPTÔMES EN PROD", "Sous-classe qui lance `UnsupportedOperationException` ou `if (obj instanceof SpecialSubClass)` dans le code appelant"],
+      ["REMÈDE", "Préférer la composition ou une interface commune immuable (`Shape.area()`) plutôt que l'héritage forcé"]
+    ]
+  },
+  {
+    sec: "05 · ISP", time: "T+2h26",
+    title: "I — Interface Segregation Principle",
+    bullets: [
+      ["IDÉE CLÉ", "Ne jamais forcer un client à dépendre de méthodes dont il n'a aucun usage"],
+      ["CODE À L'ÉCRAN", "`interface Worker { work(); eat(); sleep(); }` → un `RobotWorker` est forcé d'implémenter `eat()` à vide ou avec `throw`"],
+      ["DANS UNICAFÉ", "Éviter un énorme `MenuPort` de 20 méthodes mélangeant lecture publique et administration back-office"],
+      ["BON DÉCOUPAGE", "`MenuQueryPort` (consulté par le client Web, Mobile gRPC et le module Commande) vs `MenuAdminPort` (réservé au gérant cafétéria)"],
+      ["BÉNÉFICE", "Moins de re-compilations en cascade et mocks de test minuscules (1 ou 2 méthodes à simuler)"]
+    ]
+  },
+  {
+    sec: "05 · DIP", time: "T+2h32",
+    title: "D — Dependency Inversion Principle",
+    bullets: [
+      ["POINT D'ORGUE", "Ralentir le débit ici : c'est **LE** principe le plus structurant de tout le cours"],
+      ["ÉNONCÉ DOUBLE", "1) Le haut niveau (métier) ne dépend PAS du bas niveau (JPA, SQL, Kafka). 2) Les deux dépendent d'abstractions appartenant au haut niveau"],
+      ["RENVERSEMENT", "En N-Tier classique : `Service → JpaRepository`. Avec DIP : `Service → Interface Port ← JpaAdapter` (la flèche de dépendance s'inverse !)"],
+      ["QUI POSSÈDE L'INTERFACE ?", "C'est le métier qui définit la signature dont IL a besoin, jamais la techno de stockage qui impose ses types"],
+      ["PONT SESSION 3", "Mettez le DIP à l'échelle d'une application entière et vous obtenez l'Architecture Hexagonale"]
+    ]
+  },
+  {
+    sec: "05 · DIP", time: "T+2h38",
+    title: "DIP — Exemple concret en code",
+    bullets: [
+      ["LECTURE DU CODE", "`OrderRepository` = pure interface Java dans le domaine (`Order findById(OrderId)`, `void save(Order)`) — aucun `JpaRepository`, aucun `Optional` SQL exotique"],
+      ["MODULE HAUT NIVEAU", "`ValidateOrderUseCase` ne connaît QUE l'interface `OrderRepository` passée à son constructeur"],
+      ["INTERCHANGEABILITÉ", "En test unitaire : on passe un `HashMap` en mémoire (exécution en 1 ms). En prod Phase 1 : H2. En Phase 2 : PostgreSQL"],
+      ["ZÉRO IMPACT", "`ValidateOrderUseCase.java` n'est même pas recompilé quand on change de base de données"],
+      ["QUESTION SALLE", "« Mais qui fait le `new ValidateOrderUseCase(new JpaOrderRepository())` au démarrage ? » → Transition directe vers IoC/DI (slide suivante)"]
+    ]
+  },
+  {
+    sec: "05 · IoC", time: "T+2h44",
+    title: "IoC & Injection de dépendances",
+    bullets: [
+      ["DISTINCTION CAPITALE", "Les étudiants confondent souvent ces 4 termes — les clarifier nettement au tableau :"],
+      ["4 NIVEAUX", "**DIP** = principe de conception (vers où pointent les flèches) · **IoC** = Hollywood Principle (« Don't call us, we'll call you ») · **DI** = technique de passage par constructeur · **Spring** = conteneur qui automatise l'assemblage"],
+      ["MESSAGE FORT", "On peut faire du DIP et de la DI en pur Java avec `new` dans `main()` SANS Spring (vous le ferez dans le Kata IoC de 35 min au TP1 !)"],
+      ["CODE `@Configuration`", "Montrer `@Bean ValidateOrderUseCase(...)` : câblage explicite et propre, la classe métier reste 100 % pure sans `@Service`"]
+    ]
+  },
+  {
+    sec: "05 · SOLID", time: "T+2h50",
+    title: "SOLID — Vue d'ensemble (Mindmap)",
+    bullets: [
+      ["SYNTHÈSE VISUELLE", "Parcourir les 5 branches comme une check-list de revue de code avant un commit"],
+      ["S & I", "Garder les classes (S) et les interfaces (I) petites, cohérentes et centrées sur un seul client"],
+      ["O & L", "Étendre par polymorphisme (O) sans jamais trahir le contrat du type abstrait (L)"],
+      ["D", "Protéger la logique métier derrière des interfaces possédées par le métier (D)"],
+      ["TRANSITION", "« Ces règles sont belles sur des slides... mais comment empêcher qu'un collègue pressé ou un agent IA les viole à 18h le vendredi ? » → ArchUnit"]
+    ]
+  },
+  {
+    sec: "06 · ArchUnit", time: "T+2h55",
+    title: "Tests d'architecture (ArchUnit)",
+    bullets: [
+      ["CONCEPT", "ArchUnit = JUnit pour la structure du code : inspecte le bytecode Java compilé (`.class`) pendant `mvn test`"],
+      ["POURQUOI INDISPENSABLE", "Un diagramme Wiki/Confluence devient faux en 3 semaines ; une règle ArchUnit fait rougir la CI à la seconde où une dépendance interdite est ajoutée"],
+      ["ZÉRO INFRA", "S'exécute en moins d'une seconde comme un simple test JUnit, sans démarrer Spring ni base de données"],
+      ["DOCUMENTATION VIVANTE", "La clause `.because(\"...\")` explique la règle architecturale au développeur (ou à l'agent IA !) qui vient de la casser"],
+      ["ÉVALUATION", "Compte pour **10 % de la note finale** (+ un juge ArchUnit enseignant indépendant tournera sur votre bytecode !)"]
+    ]
+  },
+  {
+    sec: "06 · ArchUnit", time: "T+3h02",
+    title: "ArchUnit — Règles de couches",
+    bullets: [
+      ["LECTURE DU CODE", "`@AnalyzeClasses(packages = \"fr.univ.unicafe\")` : charge toutes les classes compilées du package racine"],
+      ["DSL LISIBLE", "`layeredArchitecture().consideringAllDependencies()` puis déclaration des 3 couches `Controller`, `Service`, `Repository`"],
+      ["VERROUILLAGE", "`Controller` non accédé par quiconque · `Service` accédé uniquement par `Controller` · `Repository` accédé uniquement par `Service`"],
+      ["EFFET IMMÉDIAT", "Si quelqu'un injecte `MenuRepository` directement dans `MenuController` pour « aller plus vite » → `mvn test` échoue avec le numéro de ligne exact"],
+      ["CONSEIL TP1", "Écrire ce test DÈS l'initialisation du projet avant même de coder les User Stories"]
+    ]
+  },
+  {
+    sec: "06 · ArchUnit", time: "T+3h08",
+    title: "ArchUnit — Conventions & hygiène",
+    bullets: [
+      ["RÈGLE 1 : NOMMAGE", "Toute classe annotée `@RestController` doit finir par `Controller` (lisibilité immédiate de l'arborescence)"],
+      ["RÈGLE 2 : ANTI-FIELD INJECTION", "`noFields().should().beAnnotatedWith(Autowired.class)` → impose l'injection par constructeur dans toute l'équipe"],
+      ["AUTRES IDÉES UTILES", "Interdire les cycles entre packages (`slices().matching(\"..(*)..\").should().beFreeOfCycles()`), interdire d'exposer `@Entity` dans les signatures publiques des controllers"],
+      ["LIEN AVEC L'IA", "Quand un agent IA lance `./mvnw test` en boucle, ArchUnit agit comme des rails physiques qui corrigent ses dérives automatiquement"]
+    ]
+  },
+  {
+    sec: "07 · OpenAPI", time: "T+3h15",
+    title: "Contrat OpenAPI & Swagger",
+    bullets: [
+      ["PRÉREQUIS FONDAMENTAL", "Une API REST professionnelle ne se découvre pas en lisant le code Java du serveur : elle expose un **contrat formel OpenAPI 3.1**"],
+      ["CONTRACT-FIRST DANS L'UE", "Le fichier officiel `projet/openapi.yaml` vous est fourni : il fige chemins (`/api/menu`, `/api/cart/items`, `/api/orders`), codes HTTP (`200`, `201`, `400`) et champs JSON (`priceCents` entier, jamais `double` !)"],
+      ["OUTILLAGE SPRING", "`springdoc-openapi-starter-webmvc-ui` expose `/v3/api-docs` (JSON lisible machine) et `/swagger-ui.html` (bac à sable interactif navigateur)"],
+      ["GARDE-FOU ANTI-HALLUCINATION", "Sans contrat, un LLM invente `dishPrice` en `float` au lieu de `priceCents` en `int` → référencer `openapi.yaml` dans `AGENTS.md`"],
+      ["IMPACT NOTE (10 %)", "Si votre application respecte `projet/openapi.yaml` + charge 2 plats et 2 créneaux de démo au démarrage, le banc de validation automatisé passe à 100 %"]
+    ]
+  },
+  {
+    sec: "08 · Module IA #1", time: "T+3h25",
+    title: "IA & Architecture (Gouverner sans Vibe Coding)",
+    bullets: [
+      ["RÉALITÉ DU MARCHÉ", "Les agents autonomes (Copilot, Claude Code, Cursor, Antigravity, Junie) éditent 15 fichiers et lancent les tests : savoir les piloter est indispensable"],
+      ["PIÈGE JUNIOR : VIBE CODING", "Prompter toute une User Story, accepter 300 lignes sans lire et taper « Fix this error » → illusion de compétence + atrophie du modèle mental"],
+      ["STANDARD `AGENTS.md`", "Fichier racine versionné dans Git qui impose à tout agent votre stack (Java 25, Spring Boot 4.2.1), vos couches MVC, constructeurs, DTO records et contrat `openapi.yaml`"],
+      ["MODE TUTEUR SOCRATIQUE", "Root-Cause First : face à un bug, interdire à l'agent d'éditer, formuler VOTRE hypothèse d'abord et lui demander de l'évaluer"],
+      ["RÈGLE D'OR SOUTENANCE", "« Si tu ne peux pas expliquer et justifier chaque ligne committée, tu ne la commites pas » — vérification à chaud à l'oral !"]
+    ]
+  },
+  {
+    sec: "Récapitulatif", time: "T+3h42",
+    title: "Ce qu'on retient (Mindmap Session 1)",
+    bullets: [
+      ["FONDATIONS", "Architecture = décisions coûteuses à changer · Boussole = Couplage faible + Cohésion forte · Dette technique gérée consciemment"],
+      ["MVC & CONTRAT", "Séparation Controller (HTTP) / Service (Métier) / Repository (Données) · DTO records · Contrat formel OpenAPI 3.1 & RFC 9457 `ProblemDetail`"],
+      ["SOLID & IOC", "SRP (1 acteur = 1 classe), OCP (Strategy), DIP (dépendre d'interfaces métier) ≠ DI (technique d'injection constructeur)"],
+      ["GARDE-FOUS & IA", "`AGENTS.md` guide l'IA en amont, **ArchUnit** verrouille le bytecode en aval"]
+    ]
+  },
+  {
+    sec: "Cas concret · UniCafé", time: "T+3h48",
+    title: "UniCafé sans architecture (Anti-exemple)",
+    bullets: [
+      ["QUESTION SALLE", "« Qui a déjà croisé un `OrderController` comme celui-ci en stage ou en projet ? » (laisser réagir)"],
+      ["AUTOPSIE DU CODE", "`@Autowired EntityManager` sur champ + SQL natif H2 + calcul prix + envoi mail + validation dans une seule méthode REST !"],
+      ["POINT CRUCIAL", "**Ce code compile et marche le jour de la démo !** Le problème n'est jamais le jour 1, c'est le jour du changement"],
+      ["TEASER CHOC #1", "Remplacer H2 par PostgreSQL + ajouter un canal mobile gRPC + notifier la cuisine en temps réel là-dedans = tout réécrire et tout casser"]
+    ]
+  },
+  {
+    sec: "À suivre · Session 2", time: "T+3h55",
+    title: "Session 2 — TP IoC & MVC",
+    bullets: [
+      ["ÉCHAUFFEMENT SANS IA (35 MIN)", "Kata IoC & injection de dépendances à la main sur les tarifs UniCafé pour ancrer DIP/IoC/Spring `@Bean`"],
+      ["CONCEPTION AVANT CODE (45 MIN)", "Diagramme de classes UML v1 + rédaction à chaud de `ADR-001` (pourquoi MVC + H2 en Phase 1 et ses limites anticipées)"],
+      ["IMPLÉMENTATION GUIDÉE", "`start.spring.io` (Java 25, Spring Boot 4.2.1), `AGENTS.md`, 4 endpoints Cœur conformes à `projet/openapi.yaml` + Swagger UI"],
+      ["VERROUILLAGE", "`MvcArchitectureTest` (ArchUnit) vert + jeu de démo au démarrage + commits équilibrés en binôme"],
+      ["PRÉPARATION D'ICI LÀ", "Vérifier JDK 25, Maven 3.9+ et Docker Desktop opérationnels sur vos machines !"]
+    ]
+  }
+];
+
+const STORAGE_KEY = "al_oral_s1_idx";
+const THEME_KEY = "al_oral_theme";
+const FONT_KEY = "al_oral_zoom";
+const ZOOMS = [1.0, 1.15, 0.9];
+const ZOOM_LABELS = ["Auto", "XL", "M"];
+let zoomIdx = Number(localStorage.getItem(FONT_KEY) || 0) % ZOOMS.length;
+
+const deck = document.getElementById("deck");
+const drawer = document.getElementById("drawer");
+const drawerList = document.getElementById("drawerList");
+const slideBtn = document.getElementById("slideBtn");
+const fontBtn = document.getElementById("fontBtn");
+const progress = document.getElementById("progress");
+
+function fmtMd(raw) {
+    return String(raw)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+}
+
+function render() {
+    deck.innerHTML = SLIDES.map((s, i) => {
+        const num = String(i + 1).padStart(2, "0");
+        const tot = String(SLIDES.length).padStart(2, "0");
+        const next = SLIDES[i + 1] ? `↓ ${String(i + 2).padStart(2, "0")} · ${SLIDES[i + 1].title}` : "✓ Fin Session 1";
+        const lis = s.bullets.map(b => {
+            const sub = b[2] ? `<span class="sub">↳ ${fmtMd(b[2])}</span>` : "";
+            return `<li><span class="tag">${fmtMd(b[0])}</span>${fmtMd(b[1])}${sub}</li>`;
+        }).join("");
+        return `<section class="card" data-idx="${i}">
+            <div class="card-head">
+                <div class="meta"><span>${num}/${tot} · ${fmtMd(s.sec)}</span><span class="timing">${fmtMd(s.time)}</span></div>
+                <h1>${fmtMd(s.title)}</h1>
+            </div>
+            <div class="points-wrap"><ul class="points">${lis}</ul></div>
+            <div class="next-hint"><span class="next-title">${fmtMd(next)}</span><span>↕</span></div>
+        </section>`;
+    }).join("");
+
+    drawerList.innerHTML = SLIDES.map((s, i) =>
+        `<button class="drawer-item" data-go="${i}" type="button">${String(i + 1).padStart(2, "0")} · ${fmtMd(s.title)} <small style="opacity:.65">(${fmtMd(s.sec)})</small></button>`
+    ).join("");
+}
+
+render();
+const cards = Array.from(document.querySelectorAll(".card"));
+let current = 0;
+
+// Auto-fit each card so text fills the maximum iPhone viewport height without overflow
+function fitAllCards() {
+    const mult = ZOOMS[zoomIdx];
+    fontBtn.textContent = ZOOM_LABELS[zoomIdx];
+    cards.forEach(card => {
+        card.classList.remove("zoomed");
+        const wrap = card.querySelector(".points-wrap");
+        const ul = card.querySelector(".points");
+        const avail = wrap.clientHeight;
+        if (avail <= 40) return;
+
+        ul.style.flex = "0 0 auto";
+        ul.style.justifyContent = "flex-start";
+
+        let lo = 12.5, hi = 30.0, best = 15.0;
+        for (let iter = 0; iter < 11; iter++) {
+            const mid = (lo + hi) / 2;
+            card.style.setProperty("--fs", mid.toFixed(2) + "px");
+            card.style.setProperty("--gap", Math.max(4, Math.round(mid * 0.42)) + "px");
+            if (ul.offsetHeight <= avail - 2) { best = mid; lo = mid; }
+            else { hi = mid; }
+        }
+
+        const finalFs = best * mult;
+        card.style.setProperty("--fs", finalFs.toFixed(2) + "px");
+        card.style.setProperty("--gap", Math.max(4, Math.round(finalFs * 0.42)) + "px");
+        ul.style.flex = "1";
+        ul.style.justifyContent = "space-evenly";
+
+        if (mult > 1.02 && ul.scrollHeight > avail + 4) {
+            card.classList.add("zoomed");
+        }
+    });
+}
+
+fitAllCards();
+let resizeTimer;
+window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => { fitAllCards(); goTo(current, false); }, 80);
+});
+
+function updateUI(idx) {
+    current = idx;
+    localStorage.setItem(STORAGE_KEY, String(idx));
+    slideBtn.textContent = `${String(idx + 1).padStart(2, "0")}/${SLIDES.length} ▾`;
+    progress.style.width = `${((idx + 1) / SLIDES.length) * 100}%`;
+    drawerList.querySelectorAll(".drawer-item").forEach((el, i) => el.classList.toggle("active", i === idx));
+}
+
+function goTo(idx, smooth = false) {
+    if (idx < 0 || idx >= cards.length) return;
+    cards[idx].scrollIntoView({ behavior: smooth ? "smooth" : "instant" });
+    updateUI(idx);
+}
+
+const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+        if (e.isIntersecting) updateUI(Number(e.target.dataset.idx));
+    });
+}, { root: deck, threshold: 0.55 });
+cards.forEach(c => io.observe(c));
+
+const saved = Number(localStorage.getItem(STORAGE_KEY) || 0);
+if (saved > 0 && saved < cards.length) setTimeout(() => goTo(saved, false), 30);
+else updateUI(0);
+
+slideBtn.addEventListener("click", () => drawer.classList.add("open"));
+document.getElementById("closeDrawer").addEventListener("click", () => drawer.classList.remove("open"));
+drawerList.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-go]");
+    if (!btn) return;
+    drawer.classList.remove("open");
+    goTo(Number(btn.dataset.go), false);
+});
+
+document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); goTo(current + 1, true); }
+    else if (e.key === "ArrowUp" || e.key === "ArrowLeft") { e.preventDefault(); goTo(current - 1, true); }
+});
+
+fontBtn.addEventListener("click", () => {
+    zoomIdx = (zoomIdx + 1) % ZOOMS.length;
+    localStorage.setItem(FONT_KEY, String(zoomIdx));
+    fitAllCards();
+    goTo(current, false);
+});
+
+const themeBtn = document.getElementById("themeBtn");
+function applyTheme(light) {
+    document.body.classList.toggle("light", light);
+    themeBtn.textContent = light ? "☾" : "☀";
+    document.querySelector('meta[name="theme-color"]').setAttribute("content", light ? "#ffffff" : "#0d0f14");
+}
+applyTheme(localStorage.getItem(THEME_KEY) === "light");
+themeBtn.addEventListener("click", () => {
+    const next = !document.body.classList.contains("light");
+    localStorage.setItem(THEME_KEY, next ? "light" : "dark");
+    applyTheme(next);
+});
+
+let sec = 0, timerId = null, lastTap = 0;
+const timerBtn = document.getElementById("timerBtn");
+function fmt(s) {
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+    return h > 0 ? `${h}h${String(m).padStart(2, "0")}` : `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+}
+timerBtn.addEventListener("click", () => {
+    const now = Date.now();
+    if (now - lastTap < 320) {
+        clearInterval(timerId); timerId = null; sec = 0; timerBtn.textContent = "00:00"; lastTap = 0; return;
+    }
+    lastTap = now;
+    if (timerId) { clearInterval(timerId); timerId = null; timerBtn.style.opacity = "0.65"; }
+    else {
+        timerBtn.style.opacity = "1";
+        timerId = setInterval(() => { sec++; timerBtn.textContent = fmt(sec); }, 1000);
+    }
+});
+
+let wakeLock = null;
+async function requestWake() {
+    try { if ("wakeLock" in navigator && !wakeLock) wakeLock = await navigator.wakeLock.request("screen"); } catch (_) {}
+}
+document.addEventListener("touchstart", requestWake, { once: true, passive: true });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { wakeLock = null; requestWake(); } });
+</script>
+</body>
+</html>

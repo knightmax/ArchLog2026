@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="AL S5 · Micro">
+    <meta name="theme-color" content="#0d0f14">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='38' fill='%230d0f14'/%3E%3Crect x='14' y='14' width='152' height='152' rx='28' fill='none' stroke='%232563eb' stroke-width='8'/%3E%3Ctext x='90' y='108' text-anchor='middle' font-family='system-ui,sans-serif' font-weight='900' font-size='64' fill='%2360a5fa'%3ES5%3C/text%3E%3C/svg%3E">
+    <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22AL%20Session%205%20%E2%80%94%20Microservices%20%26%20EDA%22%2C%22short_name%22%3A%22AL%20S5%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230d0f14%22%2C%22theme_color%22%3A%22%232563eb%22%7D">
+    <title>Notes Oral · S5 Microservices & EDA</title>
+    <style>
+        :root {
+            --bg: #0d0f14;
+            --surface: #141b29;
+            --text: #f3f4f6;
+            --muted: #9ca3af;
+            --accent: #60a5fa;
+            --accent-solid: #2563eb;
+            --accent-bg: rgba(96, 165, 250, 0.16);
+            --border: rgba(255, 255, 255, 0.1);
+            --font-scale: 1;
+        }
+        body.light {
+            --bg: #ffffff;
+            --surface: #eff6ff;
+            --text: #111827;
+            --muted: #4b5563;
+            --accent: #1d4ed8;
+            --accent-solid: #2563eb;
+            --accent-bg: rgba(37, 99, 235, 0.11);
+            --border: rgba(0, 0, 0, 0.12);
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body {
+            margin: 0; padding: 0; height: 100%; overflow: hidden;
+            background: var(--bg); color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
+        }
+        #progress {
+            position: fixed; top: env(safe-area-inset-top, 0px); left: 0; height: 3px;
+            background: var(--accent-solid); width: 3%; z-index: 30; transition: width 0.2s ease;
+        }
+        header {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+            padding: calc(env(safe-area-inset-top, 0px) + 5px) 10px 5px;
+            background: color-mix(in srgb, var(--bg) 90%, transparent);
+            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between; gap: 6px;
+        }
+        .badge-deck {
+            background: var(--accent-solid); color: #fff; font-weight: 800; font-size: 11.5px;
+            padding: 3px 7px; border-radius: 5px; letter-spacing: 0.03em; text-decoration: none;
+        }
+        .btn-top {
+            background: var(--surface); color: var(--text); border: 1px solid var(--border);
+            border-radius: 7px; padding: 4px 8px; font-size: 12.5px; font-weight: 700;
+            cursor: pointer; font-variant-numeric: tabular-nums;
+        }
+        .controls { display: flex; align-items: center; gap: 5px; }
+        #deck {
+            height: 100vh; height: 100dvh;
+            overflow-y: scroll; scroll-snap-type: y mandatory;
+            overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch;
+        }
+        .card {
+            height: 100vh; height: 100dvh; overflow: hidden;
+            scroll-snap-align: start; scroll-snap-stop: always;
+            padding: calc(env(safe-area-inset-top, 0px) + 41px) 10px calc(env(safe-area-inset-bottom, 0px) + 6px);
+            display: flex; flex-direction: column; justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+        }
+        .card.zoomed { height: auto; min-height: 100vh; min-height: 100dvh; overflow: visible; }
+        .card-head { margin-bottom: 4px; flex-shrink: 0; }
+        .meta {
+            display: flex; align-items: center; justify-content: space-between;
+            font-size: 11px; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent);
+            margin-bottom: 1px;
+        }
+        .meta .timing { color: var(--muted); font-weight: 600; text-transform: none; letter-spacing: 0; }
+        h1 {
+            margin: 0; padding-bottom: 4px; border-bottom: 1px solid var(--border);
+            font-size: clamp(18px, 5vw, 22px); line-height: 1.14;
+            font-weight: 800; color: var(--text);
+        }
+        .points-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+        .card.zoomed .points-wrap { overflow: visible; }
+        ul.points {
+            list-style: none; margin: 0; padding: 2px 0;
+            display: flex; flex-direction: column; justify-content: space-evenly;
+            gap: var(--gap, 8px); flex: 1;
+        }
+        ul.points > li {
+            border-left: 3px solid var(--accent); padding-left: 8px;
+            font-size: var(--fs, 19px); line-height: 1.29; color: var(--text);
+            overflow-wrap: break-word;
+        }
+        ul.points > li strong { font-weight: 800; color: #ffffff; }
+        body.light ul.points > li strong { color: #000000; }
+        .tag {
+            display: inline-block; font-size: calc(var(--fs, 19px) * 0.62); font-weight: 800;
+            text-transform: uppercase; letter-spacing: 0.05em;
+            background: var(--accent-bg); color: var(--accent);
+            padding: 1px 5px; border-radius: 4px; margin-right: 5px; vertical-align: 1px;
+        }
+        .sub {
+            display: block; color: var(--muted);
+            font-size: calc(var(--fs, 19px) * 0.88); line-height: 1.25; margin-top: 2px;
+        }
+        code {
+            font-family: ui-monospace, "SF Mono", Menlo, monospace;
+            font-size: 0.88em; background: var(--surface); padding: 1px 4px;
+            border-radius: 4px; color: var(--accent);
+        }
+        .next-hint {
+            flex-shrink: 0; font-size: 11.5px; color: var(--muted);
+            padding-top: 4px; border-top: 1px dashed var(--border);
+            display: flex; justify-content: space-between; align-items: center; gap: 8px;
+        }
+        .next-hint .next-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #drawer {
+            position: fixed; inset: 0; z-index: 50; background: var(--bg);
+            display: none; flex-direction: column;
+            padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px calc(env(safe-area-inset-bottom, 0px) + 14px);
+        }
+        #drawer.open { display: flex; }
+        .drawer-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+        .drawer-list { overflow-y: auto; flex: 1; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+        .drawer-item {
+            text-align: left; background: var(--surface); color: var(--text);
+            border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+            font-size: 15px; font-weight: 600; cursor: pointer;
+        }
+        .drawer-item.active { border-color: var(--accent); color: var(--accent); }
+    </style>
+</head>
+<body>
+<div id="progress"></div>
+<header>
+    <div class="controls">
+        <a class="badge-deck" href="index.html">S5 · MICRO</a>
+        <button class="btn-top" id="slideBtn" type="button">01 / 36 ▾</button>
+    </div>
+    <div class="controls">
+        <button class="btn-top" id="timerBtn" type="button" title="Tap: start/pause · Double-tap: reset">00:00</button>
+        <button class="btn-top" id="fontBtn" type="button">A+</button>
+        <button class="btn-top" id="themeBtn" type="button">☀</button>
+    </div>
+</header>
+
+<main id="deck"></main>
+
+<div id="drawer">
+    <div class="drawer-head">
+        <strong>Aller à la slide (Session 5)</strong>
+        <button class="btn-top" id="closeDrawer" type="button">Fermer ✕</button>
+    </div>
+    <div class="drawer-list" id="drawerList"></div>
+</div>
+
+<script>
+const SLIDES = [
+  {
+    sec: "Ouverture · Session 5", time: "T+0h00 (4h)",
+    title: "Microservices & EDA",
+    bullets: [
+      ["ACCROCHE", "Le Changement Stratégique #2 vient de tomber : écran temps réel en cuisine + application mobile étudiante ultra-rapide"],
+      ["PIÈGE À DÉSAMORCER D'ENTRÉE", "Tous les étudiants veulent découper en 5 microservices Dockerisés → leur poser la question qui calme : **« Combien êtes-vous dans l'équipe ? 2 ! »**"],
+      ["RYTHME DES 4H", "20m Choc #2 → 40m Modular Monolith vs Microservices → 30m Distribué & CAP → 45m EDA & Kafka → 30m gRPC → 25m Résilience → 20m Observabilité OTel → 30m ArchUnit/C4/IA"]
+    ]
+  },
+  {
+    sec: "01 · Retour", time: "T+0h05",
+    title: "L'hexagone absorbe le choc",
+    bullets: [
+      ["PAYOFF DE LA SESSION 4", "Montrer le tableau : tout le travail d'isolation hexagonale paie AUJOURD'HUI"],
+      ["GAUCHE (DRIVING)", "On avait `REST` → on branche `gRPC` à côté sur le **même** `MenuQueryPort`"],
+      ["DROITE (DRIVEN)", "On avait `JPA PostgreSQL` → on branche `Kafka` sur `OrderEventPublisher`"],
+      ["CENTRE (DOMAIN)", "**0 fichier modifié dans `domain`** — vos tests unitaires écrits en Session 4 restent verts sans toucher une virgule !"]
+    ]
+  },
+  {
+    sec: "01 · Contexte", time: "T+0h12",
+    title: "Jalons historiques : Microservices & EDA",
+    bullets: [
+      ["1968 → 2006", "Conway (structure équipe = structure système) → Werner Vogels chez AWS : *« You Build It, You Run It »*"],
+      ["2009 — FLICKR (VELOCITY CONF)", "John Allspaw & Paul Hammond annoncent **« 10+ Deploys Per Day »** devant une salle sidérée (la norme était 1 release/trimestre) → acte de naissance du mouvement **DevOps**"],
+      ["2011 — KAFKA (LINKEDIN)", "Créé pour absorber des milliards d'événements d'activité par jour là où les brokers JMS classiques s'écroulaient"],
+      ["2014 & 2015", "Fowler & Lewis nomment les *Microservices* (2014) · Google open-source **Kubernetes** (2015, héritier de *Borg* qui gérait 2 milliards de conteneurs/semaine depuis 2003)"],
+      ["2019 — DATA MESH", "Zhamak Dehghani (ThoughtWorks) applique les Bounded Contexts aux données analytiques"]
+    ]
+  },
+  {
+    sec: "02 · Modular Monolith", time: "T+0h22",
+    title: "Modular Monolith (Le meilleur des deux mondes)",
+    bullets: [
+      ["DÉFINITION", "**1 seul artefact déployé** (1 JVM `unicafe-app`), mais découpé en **modules métier étanches** (`catalogue`, `commande`, `fidelite`) communiquant uniquement par contrats publics (`*-api`) ou événements"],
+      ["TENDANCE INDUSTRIELLE LOURDE", "Shopify (3 millions de lignes Ruby en Modular Monolith), StackOverflow, et le fameux retour arrière d'Amazon Prime Video Monitoring (-90 % de coût infra en regroupant des microservices bavards)"],
+      ["PHILOSOPHIE FOWLER", "*Monolith First* : on maîtrise d'abord ses frontières métier en mémoire avant d'ajouter la latence et les pannes du réseau"]
+    ]
+  },
+  {
+    sec: "02 · Comparaison", time: "T+0h30",
+    title: "Spectre architectural (Monolithe → Modulaire → Microservices)",
+    bullets: [
+      ["LECTURE DU TABLEAU", "Comparer ligne par ligne : Déploiement (`1` vs `1` vs `N`) · Frontières (`aucune` vs `Maven + ArchUnit` vs `réseau`)"],
+      ["COÛT OPÉRATIONNEL", "Microservices = N pipelines CI/CD, N bases de données, service discovery, pannes réseau partielles, traçage distribué obligatoire"],
+      ["L'ATOUT DU MODULAR MONOLITH", "Transactions ACID simples, appels en mémoire en nanosecondes, debugging simple, **tout en étant prêt à l'extraction** le jour où un module le justifie"]
+    ]
+  },
+  {
+    sec: "02 · Décision", time: "T+0h38",
+    title: "Quand extraire un microservice ?",
+    bullets: [
+      ["4 VRAIS SIGNAUX D'EXTRACTION", "1) **Scalabilité asymétrique** (ex. `Catalogue` lu 1000× plus que `Commande` à 11h55) · 2) **Équipe dédiée autonome** (Conway) · 3) **Cycle de déploiement indépendant** · 4) **Contrainte techno incompatible** (ex. moteur ML Python/GPU)"],
+      ["LE PIRE MOTIF (ANTI-PATTERN)", "*CV-Driven Development* (« Parce que Netflix le fait ») alors qu'on est un binôme de 2 personnes !"],
+      ["LIEN DIRECT ADR-003", "C'est exactement l'argumentation attendue dans votre **`ADR-003`** : pourquoi UniCafé choisit le **Modular Monolith** à cette échelle, tout en préparant l'extraction propre du Catalogue/Fidélité"]
+    ]
+  },
+  {
+    sec: "03 · Distribué", time: "T+0h48",
+    title: "Systèmes distribués & les 8 Fallacies",
+    bullets: [
+      ["CHOC DU RÉSEAU", "Remplacer un appel de méthode Java (quelques nanosecondes, fiable) par un appel réseau change toutes les lois de la physique"],
+      ["8 FALLACIES (PETER DEUTSCH, SUN 1994)", "Croire que : le réseau est fiable · la latence est nulle · la bande passante est infinie · le réseau est sûr · la topologie ne change pas..."],
+      ["PANNES PARTIELLES", "Le cas cauchemar : la requête est partie, le serveur distant a exécuté l'action, mais le câble coupe sur la réponse → **timeout : a-t-il réussi ou échoué ?**"]
+    ]
+  },
+  {
+    sec: "03 · CAP", time: "T+0h56",
+    title: "Théorème CAP (Eric Brewer, 2000)",
+    bullets: [
+      ["LES 3 LETTRES", "**C**onsistency (tous les nœuds lisent la même valeur au même instant) · **A**vailability (toute requête reçoit une réponse non-erreur) · **P**artition Tolerance (survit à une coupure réseau entre nœuds)"],
+      ["IDÉE REÇUE À CORRIGER", "On ne choisit PAS « 2 parmi 3 » au calme : sur un réseau réel, **les partitions (P) arrivent qu'on le veuille ou non** !"],
+      ["LE VRAI CHOIX EN CAS DE COUPURE", "**CP** (on refuse d'écrire/répondre plutôt que de risquer une donnée fausse : paiement bancaire, stock critique) vs **AP** (on accepte de répondre même légèrement désynchronisé : panier e-commerce, points fidélité)"]
+    ]
+  },
+  {
+    sec: "03 · Consistance", time: "T+1h03",
+    title: "Eventual Consistency (Cohérence à terme)",
+    bullets: [
+      ["DÉFINITION", "Si aucune nouvelle mise à jour n'arrive, tous les modules finissent par converger vers le même état (en général en quelques dizaines de millisecondes)"],
+      ["EXEMPLE CONCRET UNICAFÉ", "L'étudiant valide sa commande à 12h01 (`201 Created`) ; ses +9 points de fidélité apparaissent à `12h01 + 80 ms` via Kafka"],
+      ["QUESTION MÉTIER", "« Est-ce grave si le solde de points met 0,2 seconde à s'actualiser ? » → **Non !** En revanche, bloquer la vente d'un sandwich parce que le module Fidélité redémarre serait catastrophique !"]
+    ]
+  },
+  {
+    sec: "04 · EDA", time: "T+1h10",
+    title: "Event-Driven Architecture (EDA)",
+    bullets: [
+      ["CHANGEMENT DE PARADIGME", "En synchrone (REST/gRPC) : `Commande` appelle `Cuisine` puis `Fidélité` puis `Mail` → couplage fort, latence cumulée, panne en cascade"],
+      ["EN ÉVÉNEMENTIEL", "`Commande` annonce un fait (*« Commande #42 validée »*) et continue sa vie — il ne sait même pas qui écoute !"],
+      ["3 SUPER-POUVOIRS", "**Découplage temporel** (Cuisine hors ligne 30s ? Rattrape ses messages au retour) · **Découplage spatial** (0 URL/IP connue) · **Extensibilité** (brancher `Fidélité` ou `Analytics` = 0 ligne modifiée dans `Commande`)"]
+    ]
+  },
+  {
+    sec: "04 · EDA", time: "T+1h17",
+    title: "Command vs Event vs Query",
+    bullets: [
+      ["TABLEAU FONDAMENTAL", "Beaucoup de juniors appellent « Event » une commande déguisée dans Kafka (`CreditLoyaltyPoints`) — grave erreur de couplage !"],
+      ["COMMAND (IMPÉRATIF)", "`PlaceOrder`, `CancelOrder` → 1 destinataire précis, peut être refusée (`400`/`409`), l'émetteur attend un résultat"],
+      ["EVENT (PASSÉ COMPOSÉ)", "`OrderValidated`, `OrderReady` → fait accompli irrévocable, **0 à N abonnés**, l'émetteur ne dépend d'aucun consommateur"],
+      ["QUERY (LECTURE)", "`GetMenuOfDay` → lecture sans effet de bord (idéal en REST ou gRPC synchrone)"]
+    ]
+  },
+  {
+    sec: "05 · Kafka", time: "T+1h25",
+    title: "Apache Kafka — Concepts fondamentaux",
+    bullets: [
+      ["STORY LINKEDIN (2010)", "Jay Kreps, Neha Narkhede & Jun Rao créent Kafka ; nommé d'après l'écrivain **Franz Kafka** car *« c'est un système optimisé pour l'écriture »*"],
+      ["DIFFÉRENCE MAJEURE AVEC RABBITMQ", "Kafka n'est PAS une file qui supprime le message dès qu'il est lu : c'est un **journal distribué immuable (append-only log)** conservé sur disque (7 jours, 1 mois...)"],
+      ["5 MOTS-CLÉS À MAÎTRISER", "**Topic** (`order-events`) · **Partition** (parallélisme) · **Offset** (marque-page propre à chaque groupe) · **Producer** · **Consumer Group**"],
+      ["CONSÉQUENCE GÉNIALE DES CONSUMER GROUPS", "`unicafe-kitchen-group` et `unicafe-loyalty-group` lisent **tous les deux** 100 % des événements `order-events` à leur propre rythme, sans se voler les messages !"],
+      ["ANCRAGE LOCAL", "Visualisé en TP avec **AKHQ** (`:8090`), créé dans le Nord par Ludovic Dehon et utilisé chez Decathlon & La Redoute"]
+    ]
+  },
+  {
+    sec: "05 · Kafka", time: "T+1h35",
+    title: "Kafka — Garanties de livraison & Ordre",
+    bullets: [
+      ["3 MODES", "*At-most-once* (tirer et oublier, perte possible) · ***At-least-once*** (standard : rejoue si pas d'ACK → **doublons possibles !**) · *Exactly-once* (coûteux et limité à Kafka↔Kafka)"],
+      ["RECETTE UNIVERSELLE EN PROD", "**At-least-once + Consumer Idempotent** (recevoir 2 fois `OrderValidated(#42)` ne crédite les points qu'UNE seule fois)"],
+      ["PIÈGE SUR L'ORDRE (QUESTION D'ORAL !)", "Kafka ne garantit PAS l'ordre global sur un topic à 3 partitions : il garantit l'ordre **au sein d'une même partition** !"],
+      ["SOLUTION", "Toujours passer **`orderId` comme clé Kafka** (`kafka.send(TOPIC, orderId, event)`) → `hash(orderId) % nbPartitions` envoie tous les événements d'une commande dans la même partition, dans l'ordre exact !"]
+    ]
+  },
+  {
+    sec: "05 · Kafka Hexagonal", time: "T+1h43",
+    title: "Kafka dans l'hexagonal — Le Port Driven",
+    bullets: [
+      ["LECTURE DU CODE", "Dans `commande-domain` : `public interface OrderEventPublisher { void publish(OrderPlacedEvent event); }`"],
+      ["CE QU'IL FAUT REMARQUER", "Pas de mot `Kafka`, pas de nom de topic, pas de `CompletableFuture<SendResult>`, pas d'annotation Jackson !"],
+      ["RÉSILIENCE", "Si demain l'université remplace Kafka par RabbitMQ, AWS SNS/SQS ou Google Pub/Sub → `commande-domain` ne bouge pas d'un octet"]
+    ]
+  },
+  {
+    sec: "05 · Kafka Hexagonal", time: "T+1h48",
+    title: "Kafka — Driven Adapter Producer",
+    bullets: [
+      ["LECTURE DU CODE", "`KafkaOrderEventPublisher` dans `commande-infrastructure` implémente `OrderEventPublisher`"],
+      ["DÉTAILS PROPRES", "Injection par constructeur de `KafkaTemplate` · clé `event.orderId()` · sérialisation JSON via `JacksonJsonSerializer`"],
+      ["OUVERTURE CRITIQUE (QUESTION JURY)", "« Que se passe-t-il si PostgreSQL commite la commande, et la JVM crashe 1 ms avant `kafka.send(...)` ? » → Problème du **Dual Write** (résolu en prod par le pattern **Transactional Outbox** : écrire l'événement dans une table SQL `outbox` dans la MÊME transaction !)"]
+    ]
+  },
+  {
+    sec: "05 · Kafka Consumer", time: "T+2h05 (après pause)",
+    title: "Kafka — Consumer = Driving Adapter !",
+    bullets: [
+      ["QUESTION PIÈGE À POSER", "« Un `@KafkaListener` est-il à droite (Driven) ou à gauche (Driving) de l'hexagone qui écoute ? » → **À GAUCHE (Driving) !** C'est lui qui réveille et pilote le cas d'usage !"],
+      ["ANTI-CORRUPTION LAYER INTER-MODULES", "Le module `fidelite` définit **son propre `record` de désérialisation JSON** (`OrderValidatedInboundMessage`) avec uniquement les 3 champs utiles (`orderId`, `customerId`, `totalCents`)"],
+      ["INTERDICTION ABSOLUE", "Ne JAMAIS importer une classe interne de `commande` dans `fidelite` — sinon vos deux modules redeviennent couplés à la compilation !"]
+    ]
+  },
+  {
+    sec: "05 · Vue globale", time: "T+2h12",
+    title: "Architecture EDA complète (Diagramme bout-en-bout)",
+    bullets: [
+      ["SUIVRE LE FLUX AU TABLEAU", "`POST /api/orders` → `Commande` sauve en SQL et publie sur `order-events` → réponse HTTP `201` immédiate au client"],
+      ["FAN-OUT ASYNCHRONE", "En parallèle : `KitchenConsumer` affiche le bon en cuisine ET `LoyaltyConsumer` crédite les points du client"],
+      ["TEST DE PANNE", "Si le module Fidélité tombe en panne pendant 1 heure : les étudiants continuent de commander leurs repas, et Fidélité rattrapera tous ses offsets dès son redémarrage !"]
+    ]
+  },
+  {
+    sec: "06 · gRPC", time: "T+2h18",
+    title: "gRPC & Protocol Buffers (REST vs gRPC)",
+    bullets: [
+      ["CONTEXTE", "Créé par Google (héritier de Stubby), standard CNCF basé sur **HTTP/2** (multiplexage) + sérialisation binaire **Protobuf**"],
+      ["COMPARAISON CHIFFRÉE", "Payload **~5× plus léger** que JSON · parsing CPU beaucoup plus rapide · typage fort garanti par contrat · streaming natif (serveur, client, bidirectionnel)"],
+      ["QUAND CHOISIR QUOI ?", "**REST/OpenAPI** = navigateur web, partenaires externes, lisibilité humaine (`curl`) · **gRPC/Protobuf** = communication inter-services interne haute fréquence, clients mobiles (batterie/data), flux temps réel"]
+    ]
+  },
+  {
+    sec: "06 · Protobuf", time: "T+2h25",
+    title: "Le fichier .proto (Contrat binaire strict)",
+    bullets: [
+      ["LECTURE DU CODE", "Montrer `service CatalogueService` (`GetMenuOfDay`, `StreamPriceUpdates`) et les blocs `message`"],
+      ["EXPLIQUER LES `= 1; = 2; = 3;`", "Ce ne sont PAS des valeurs par défaut ! Ce sont les **numéros de tags binaires** envoyés sur le câble à la place des noms de champs texte (`\"price_cents\"` n'est jamais transmis sur le réseau !)"],
+      ["RÈGLE D'ÉVOLUTION", "Ne jamais changer ni réutiliser le numéro d'un champ existant → garantit la compatibilité ascendante/descendante entre vieilles apps mobiles et nouveau serveur"],
+      ["GÉNÉRATION MAVEN", "`protobuf-maven-plugin` génère automatiquement les builders Java et `CatalogueServiceImplBase` lors du `mvn compile` (`catalogue.proto` fourni dans `infrastructure/proto/`)"]
+    ]
+  },
+  {
+    sec: "06 · gRPC Adapter", time: "T+2h32",
+    title: "gRPC — Driving Adapter en Spring Boot",
+    bullets: [
+      ["LA DÉMONSTRATION REINE DU COURS", "Pointer la ligne `private final GetMenuOfDayQuery query;` (`MenuQueryPort`) : **exactement la même interface** que dans `MenuController` REST !"],
+      ["MODÈLE ASYNCHRONE `StreamObserver`", "`observer.onNext(response)` envoie le message binaire, `observer.onCompleted()` clôt l'appel proprement"],
+      ["ASTUCE PRATIQUE TP3", "Port `9090` + activer `spring.grpc.server.reflection.enabled=true` dans `application.properties` pour tester en 1 ligne avec `grpcurl -plaintext localhost:9090 list`"]
+    ]
+  },
+  {
+    sec: "07 · Contrats", time: "T+2h39",
+    title: "Documenter ses contrats (OpenAPI, AsyncAPI, Protobuf, C4)",
+    bullets: [
+      ["VISION D'ARCHITECTE", "Un module sérieux se définit par la qualité et la stabilité de ses contrats publics :"],
+      ["LES 4 STANDARDS INDUSTRIELS", "**OpenAPI 3.1** (`projet/openapi.yaml`) pour REST · **Protobuf** (`catalogue.proto`) pour gRPC · **AsyncAPI 3.0** (l'équivalent d'OpenAPI pour documenter les topics et payloads Kafka) · **C4 Model** pour la cartographie visuelle"],
+      ["À RETENIR", " En Session 6 on n'exige pas d'écrire un fichier AsyncAPI complet, mais citer AsyncAPI en soutenance montre une vraie culture d'architecture"]
+    ]
+  },
+  {
+    sec: "08 · Résilience", time: "T+2h45",
+    title: "Patterns de résilience",
+    bullets: [
+      ["POSTULAT", "« Everything fails, all the time » (Werner Vogels) — on ne cherche plus à éviter toute panne, mais à **empêcher la cascade**"],
+      ["TIMEOUT (LE PLUS OUBLIÉ !)", "Toujours borner un appel réseau (ex. 2s sur stub gRPC) : sans timeout, un partenaire lent sature 100 % de vos threads en 10 secondes"],
+      ["CIRCUIT BREAKER (3 ÉTATS)", "`Closed` (normal) → après N échecs bascule `Open` (échoue immédiatement en 0 ms + fallback, laisse le service distant respirer) → `Half-Open` (1 requête sonde pour refermer)"],
+      ["BULKHEAD & DLQ", "**Bulkhead** = cloisons étanches du Titanic (isoler les pools de ressources) · **Dead Letter Queue** = voie de garage Kafka pour isoler un message poison sans bloquer toute la partition"]
+    ]
+  },
+  {
+    sec: "08 · Résilience", time: "T+2h53",
+    title: "Retry, Backoff & Idempotence",
+    bullets: [
+      ["DANGER DU RETRY NAÏF", "Si 1000 clients réessaient toutes les 10 ms sur un serveur qui redémarre → **Thundering Herd** (DDoS auto-infligé !)"],
+      ["EXPONENTIAL BACKOFF + JITTER", "100 ms → 200 ms → 400 ms → 800 ms + léger aléa (*jitter*) pour étaler la vague, puis abandon vers la DLQ après 5 essais", "Supporté nativement en Spring Boot 4.2 via `@EnableResilientMethods` + `@Retryable`"],
+      ["CODE IDEMPOTENCE À DROITE", "Retry implique obligatoirement **Idempotence** : `if (processedEvents.contains(eventId)) return;` (en base SQL via une table `processed_events` dans la même transaction que l'effet métier !)"]
+    ]
+  },
+  {
+    sec: "08 · Saga", time: "T+3h00",
+    title: "Saga Pattern (Transactions distribuées sans 2PC)",
+    bullets: [
+      ["POURQUOI PAS DE `BEGIN / COMMIT` GLOBAL ?", "Le Two-Phase Commit (2PC) verrouille plusieurs services/bases simultanément : lent, fragile, ne passe pas à l'échelle"],
+      [" PRINCIPE DE LA SAGA", "Séquence de **transactions locales**, chacune associée à une **action de compensation** (annulation métier) si une étape ultérieure échoue", "Exemple à l'écran : `Order` → `Payment` → `Stock insuffisant !` → compensation `PaymentRefunded` → `OrderCancelled`"],
+      ["2 STYLES", "**Chorégraphie** (chaque service réagit aux événements : simple à 2-3 services, brouillon au-delà) vs **Orchestration** (un coordinateur central pilote le workflow : plus lisible dès 4+ étapes)"]
+    ]
+  },
+  {
+    sec: "09 · Observabilité", time: "T+3h07",
+    title: "Les 3 piliers de l'observabilité",
+    bullets: [
+      ["POURQUOI `System.out.println` EST MORT", "Quand `POST /api/orders` traverse HTTP → PostgreSQL → Kafka → Cuisine → Fidélité, chercher un bug sans corrélation revient à chercher une aiguille dans 5 meules de foin"],
+      ["LES 3 PILIERS COMPLÉMENTAIRES", "**Métriques** (Prometheus) = *« Alerte : le taux d'erreur ou la latence p99 explose ! »* · **Traces** (Tempo) = *« Où est passé le temps sur CETTE requête précise ? »* · **Logs** (Loki) = *« Quel est le message d'erreur exact sur cette étape ? »*"]
+    ]
+  },
+  {
+    sec: "09 · OTel", time: "T+3h12",
+    title: "OpenTelemetry (Standard CNCF)",
+    bullets: [
+      ["FIN DU VENDOR LOCK-IN", "Deuxième projet le plus actif de la CNCF après Kubernetes : on instrumente son code **une seule fois** avec OpenTelemetry, et on exporte en OTLP vers Grafana, Jaeger, Datadog ou Elastic sans toucher au code Java"],
+      ["VOCABULAIRE", "**Trace** = arbre complet d'une transaction (`TraceId` unique) · **Span** = une brique chronométrée (requête HTTP, requête SQL, `kafka publish`, `kafka process`)"],
+      ["MAGIE DU `traceparent`", "L'identifiant W3C `traceparent` voyage tout seul dans les headers HTTP, les métadonnées gRPC et **les headers des messages Kafka** !"]
+    ]
+  },
+  {
+    sec: "09 · Spring Boot 4.2", time: "T+3h17",
+    title: "Spring Boot 4.2 — Observabilité vers Grafana LGTM",
+    bullets: [
+      ["SIMPLICITÉ BLUFFANTE", "2 starters (`spring-boot-starter-actuator` + `spring-boot-starter-opentelemetry`) + 6 lignes dans `application.properties` vers `http://localhost:4318/v1/{traces,logs,metrics}`"],
+      ["EXPÉRIENCE TP SESSION 6 (20 MIN GUIDÉES)", "Dans Grafana (`localhost:3000`) : vous cliquerez sur la trace `POST /api/orders` dans **Tempo**, verrez le span SQL puis le saut asynchrone Kafka vers `KitchenOrderConsumer`, et en 1 clic sur *Logs for this span*, **Loki** affichera le log exact portant ce `traceId` !"]
+    ]
+  },
+  {
+    sec: "10 · ArchUnit", time: "T+3h23",
+    title: "ArchUnit — Verrouiller l'isolation entre modules",
+    bullets: [
+      ["LE RISQUE DU MODULAR MONOLITH", "Sans garde-fou, un développeur pressé fait un `import fr.univ.unicafe.catalogue.domain...` depuis `commande` et transforme le Modular Monolith en Big Ball of Mud"],
+      ["LES 2 RÈGLES À L'ÉCRAN", "1) `commande` n'a PAS le droit de dépendre de `catalogue.domain` ni `catalogue.infrastructure` · 2) Seul le package contrat `..catalogue.api..` est visible entre modules (et entre `commande` et `fidelite` : **0 dépendance Java**, uniquement Kafka !)"],
+      ["DOUBLE CEINTURE", "Isolation des `<dependencies>` Maven entre sous-modules + `ModularArchitectureTest` ArchUnit"]
+    ]
+  },
+  {
+    sec: "10 · Tests", time: "T+3h28",
+    title: "Testcontainers 2 & @ServiceConnection",
+    bullets: [
+      ["POURQUOI TESTER LES ADAPTERS EN VRAI", "Les tests domaine en mémoire prouvent le métier, mais ne détectent pas une erreur de sérialisation JSON Kafka ou un mauvais mapping de topic"],
+      ["LECTURE DU CODE", "`@Container @ServiceConnection static final KafkaContainer kafka = new KafkaContainer(\"apache/kafka-native:4.2.2\");`"],
+      ["ZÉRO CONFIG MANUELLE", "Démarre un vrai broker Kafka natif Docker en **~0,4 seconde**, `@ServiceConnection` injecte tout seul le port dynamique dans Spring Boot, et Ryuk détruit le conteneur à la fin du test !"]
+    ]
+  },
+  {
+    sec: "11 · Documentation", time: "T+3h33",
+    title: "C4 Model (Simon Brown)",
+    bullets: [
+      ["ANALOGIE GOOGLE MAPS", "On ne met pas les rues piétonnes sur une mappemonde : 4 niveaux de zoom adaptés à l'interlocuteur"],
+      ["L1 — SYSTEM CONTEXT (ATTENDU AU DOSSIER !)", "Vue hélicoptère : Étudiant Web, Étudiant Mobile, Personnel Cuisine autour de la boîte `UniCafé`"],
+      ["L2 — CONTAINERS (ATTENDU AU DOSSIER !)", "Zoom technique : Application Spring Boot (`REST :8080`, `gRPC :9090`), PostgreSQL 17, Broker Kafka, Grafana LGTM et protocoles sur chaque flèche"],
+      ["L3 / L4", "Components (nos modules internes Catalogue / Commande / Fidélité) et Code (UML ciblé uniquement si pertinent)"]
+    ]
+  },
+  {
+    sec: "11 · Infrastructure", time: "T+3h38",
+    title: "Docker Compose — Stack unifiée du cours",
+    bullets: [
+      ["TOUT EN 1 COMMANDE", "`docker compose -f infrastructure/docker-compose.yml up -d` lance toute l'usine locale :"],
+      ["LES 4 BRIQUES", "`postgres:17-alpine` (`:5432`) · `apache/kafka:4.2.2` KRaft sans ZooKeeper (`:9092` + topic `order-events` auto-créé) · `tchiotludo/akhq` (`:8090`) · `grafana/otel-lgtm` (`:3000` UI + `:4318` OTLP)"],
+      ["DÉTAIL MALIN À SIGNALER", "Le port `9090` de Prometheus interne à `lgtm` n'est volontairement pas exposé sur l'hôte pour laisser `localhost:9090` libre pour votre serveur gRPC UniCafé !"]
+    ]
+  },
+  {
+    sec: "12 · Module IA #3", time: "T+3h42",
+    title: "IA à l'échelle — AGENTS.md, Instructions scopées & SKILL.md",
+    bullets: [
+      ["PROBLÈME À 10 MODULES MAVEN", "Un fichier `AGENTS.md` géant de 800 lignes sature le contexte de l'agent IA qui finit par oublier la moitié des consignes"],
+      ["DISTINCTION À CONNAÎTRE POUR L'ORAL", "Ne jamais confondre ces 3 mécanismes standards :"],
+      ["1. `AGENTS.md`", "Manuel permanent concis à la racine (stack, commandes Maven, carte des modules)"],
+      ["2. INSTRUCTIONS SCOPÉES", "`.github/instructions/kafka.instructions.md` (`applyTo: \"**/messaging/**\"`) : règles injectées automatiquement selon le dossier touché (clé `orderId`, `JacksonJsonSerializer`, idempotence)"],
+      ["3. `SKILL.md` (`.agents/skills/*/SKILL.md`)", "Procédure pas-à-pas chargée à la demande (*progressive disclosure*), ex. `add-hexagonal-adapter` ou `write-adr`"]
+    ]
+  },
+  {
+    sec: "Récapitulatif", time: "T+3h47",
+    title: "Ce qu'on retient (Mindmap Session 5)",
+    bullets: [
+      ["ARCHITECTURE", "Modular Monolith par défaut à petite équipe (`ADR-003`) · Microservices uniquement sur besoin organisationnel ou scaling asymétrique prouvé"],
+      ["PROTOCOLES & CONTRATS", "REST/OpenAPI (Web), gRPC/Protobuf (Mobile/interne rapide), Kafka EDA (découplage temporel & spatial, clé de partition + idempotence)"],
+      ["OPÉRABILITÉ", "Patterns de résilience (Timeout, Retry+Backoff, Circuit Breaker, Outbox/Saga) + Observabilité OpenTelemetry (Traces Tempo ↔ Logs Loki ↔ Métriques)"]
+    ]
+  },
+  {
+    sec: "Récapitulatif", time: "T+3h50",
+    title: "Architecture finale du projet UniCafé v3",
+    bullets: [
+      ["ADMIRER LE CHEMIN PARCOURU DEPUIS LA S1", "Chaque module (`Catalogue`, `Commande`, `Fidélité`) est un hexagone pur :"],
+      ["COMMUNICATIONS MAÎTRISÉES", "Web (`REST :8080`) & Mobile (`gRPC :9090`) sur `Catalogue` · `Commande` interroge `Catalogue` uniquement via son contrat `catalogue-api` · `Commande` publie sur Kafka `order-events` · Cuisine & `Fidélité` consomment en total découplage"],
+      ["MESSAGE DE FIERTÉ", "C'est exactement l'architecture que vous retrouverez dans les équipes backend modernes chez Decathlon, ADEO, La Redoute ou OVHcloud"]
+    ]
+  },
+  {
+    sec: "Cas concret · Atelier", time: "T+3h53",
+    title: "Event Storming UniCafé (Exercice interactif)",
+    bullets: [
+      ["ANIMATION EN SALLE (5-7 MIN)", "Avant de lire le tableau ensemble, faire proposer à l'oral tous les événements métier d'une commande cafétéria"],
+      ["CONVENTION DDD", "Toujours un verbe au **passé** : `CommandeValidée` → déclenche Cuisine (préparer) & Fidélité (+points) · `CommandePrêteÀRetirer` → notifie l'étudiant · `CommandeRetirée` → clôt le cycle"],
+      ["RÉVÉLATION DES BOUNDED CONTEXTS", "Demander : *« Qui est propriétaire de chaque événement ? »* → Les frontières des modules `Catalogue`, `Commande`, `Retrait/Cuisine` et `Fidélité` apparaissent naturellement sans parler technique !"]
+    ]
+  },
+  {
+    sec: "À suivre · Session 6", time: "T+3h58",
+    title: "Session 6 — Dernier TP & Préparation Soutenance",
+    bullets: [
+      ["CONSEIL N°1 EN ARRIVANT AU TP3", "Lancer `docker compose -f infrastructure/docker-compose.yml up -d` à la minute 0 pour que Postgres, Kafka, AKHQ et Grafana LGTM soient *healthy*"],
+      ["FEUILLE DE ROUTE TP3", "1) `ADR-003` + Event Storming + C4 L1/L2 · 2) Publisher Kafka + consumer cuisine idempotent + contrôle visuel dans **AKHQ (`:8090`)** · 3) `GrpcCatalogueAdapter` sur `MenuQueryPort` + test `grpcurl (:9090)` · 4) 20 min guidées dans **Grafana LGTM (`:3000`)** pour voir la trace HTTP→SQL→Kafka et ses logs corrélés · 5) Testcontainers Kafka"],
+      ["DERNIÈRE LIGNE DROITE", "Vérifier une dernière fois la conformité `projet/openapi.yaml`, vos tests ArchUnit et votre `retrospective.md` pour briller à la soutenance !"]
+    ]
+  }
+];
+
+const STORAGE_KEY = "al_oral_s5_idx";
+const THEME_KEY = "al_oral_theme";
+const FONT_KEY = "al_oral_zoom";
+const ZOOMS = [1.0, 1.15, 0.9];
+const ZOOM_LABELS = ["Auto", "XL", "M"];
+let zoomIdx = Number(localStorage.getItem(FONT_KEY) || 0) % ZOOMS.length;
+
+const deck = document.getElementById("deck");
+const drawer = document.getElementById("drawer");
+const drawerList = document.getElementById("drawerList");
+const slideBtn = document.getElementById("slideBtn");
+const fontBtn = document.getElementById("fontBtn");
+const progress = document.getElementById("progress");
+
+function fmtMd(raw) {
+    return String(raw)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+}
+
+function render() {
+    deck.innerHTML = SLIDES.map((s, i) => {
+        const num = String(i + 1).padStart(2, "0");
+        const tot = String(SLIDES.length).padStart(2, "0");
+        const next = SLIDES[i + 1] ? `↓ ${String(i + 2).padStart(2, "0")} · ${SLIDES[i + 1].title}` : "✓ Fin Session 5";
+        const lis = s.bullets.map(b => {
+            const sub = b[2] ? `<span class="sub">↳ ${fmtMd(b[2])}</span>` : "";
+            return `<li><span class="tag">${fmtMd(b[0])}</span>${fmtMd(b[1])}${sub}</li>`;
+        }).join("");
+        return `<section class="card" data-idx="${i}">
+            <div class="card-head">
+                <div class="meta"><span>${num}/${tot} · ${fmtMd(s.sec)}</span><span class="timing">${fmtMd(s.time)}</span></div>
+                <h1>${fmtMd(s.title)}</h1>
+            </div>
+            <div class="points-wrap"><ul class="points">${lis}</ul></div>
+            <div class="next-hint"><span class="next-title">${fmtMd(next)}</span><span>↕</span></div>
+        </section>`;
+    }).join("");
+
+    drawerList.innerHTML = SLIDES.map((s, i) =>
+        `<button class="drawer-item" data-go="${i}" type="button">${String(i + 1).padStart(2, "0")} · ${fmtMd(s.title)} <small style="opacity:.65">(${fmtMd(s.sec)})</small></button>`
+    ).join("");
+}
+
+render();
+const cards = Array.from(document.querySelectorAll(".card"));
+let current = 0;
+
+function fitAllCards() {
+    const mult = ZOOMS[zoomIdx];
+    fontBtn.textContent = ZOOM_LABELS[zoomIdx];
+    cards.forEach(card => {
+        card.classList.remove("zoomed");
+        const wrap = card.querySelector(".points-wrap");
+        const ul = card.querySelector(".points");
+        const avail = wrap.clientHeight;
+        if (avail <= 40) return;
+
+        ul.style.flex = "0 0 auto";
+        ul.style.justifyContent = "flex-start";
+
+        let lo = 12.5, hi = 30.0, best = 15.0;
+        for (let iter = 0; iter < 11; iter++) {
+            const mid = (lo + hi) / 2;
+            card.style.setProperty("--fs", mid.toFixed(2) + "px");
+            card.style.setProperty("--gap", Math.max(4, Math.round(mid * 0.42)) + "px");
+            if (ul.offsetHeight <= avail - 2) { best = mid; lo = mid; }
+            else { hi = mid; }
+        }
+
+        const finalFs = best * mult;
+        card.style.setProperty("--fs", finalFs.toFixed(2) + "px");
+        card.style.setProperty("--gap", Math.max(4, Math.round(finalFs * 0.42)) + "px");
+        ul.style.flex = "1";
+        ul.style.justifyContent = "space-evenly";
+
+        if (mult > 1.02 && ul.scrollHeight > avail + 4) {
+            card.classList.add("zoomed");
+        }
+    });
+}
+
+fitAllCards();
+let resizeTimer;
+window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => { fitAllCards(); goTo(current, false); }, 80);
+});
+
+function updateUI(idx) {
+    current = idx;
+    localStorage.setItem(STORAGE_KEY, String(idx));
+    slideBtn.textContent = `${String(idx + 1).padStart(2, "0")}/${SLIDES.length} ▾`;
+    progress.style.width = `${((idx + 1) / SLIDES.length) * 100}%`;
+    drawerList.querySelectorAll(".drawer-item").forEach((el, i) => el.classList.toggle("active", i === idx));
+}
+
+function goTo(idx, smooth = false) {
+    if (idx < 0 || idx >= cards.length) return;
+    cards[idx].scrollIntoView({ behavior: smooth ? "smooth" : "instant" });
+    updateUI(idx);
+}
+
+const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+        if (e.isIntersecting) updateUI(Number(e.target.dataset.idx));
+    });
+}, { root: deck, threshold: 0.55 });
+cards.forEach(c => io.observe(c));
+
+const saved = Number(localStorage.getItem(STORAGE_KEY) || 0);
+if (saved > 0 && saved < cards.length) setTimeout(() => goTo(saved, false), 30);
+else updateUI(0);
+
+slideBtn.addEventListener("click", () => drawer.classList.add("open"));
+document.getElementById("closeDrawer").addEventListener("click", () => drawer.classList.remove("open"));
+drawerList.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-go]");
+    if (!btn) return;
+    drawer.classList.remove("open");
+    goTo(Number(btn.dataset.go), false);
+});
+
+document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); goTo(current + 1, true); }
+    else if (e.key === "ArrowUp" || e.key === "ArrowLeft") { e.preventDefault(); goTo(current - 1, true); }
+});
+
+fontBtn.addEventListener("click", () => {
+    zoomIdx = (zoomIdx + 1) % ZOOMS.length;
+    localStorage.setItem(FONT_KEY, String(zoomIdx));
+    fitAllCards();
+    goTo(current, false);
+});
+
+const themeBtn = document.getElementById("themeBtn");
+function applyTheme(light) {
+    document.body.classList.toggle("light", light);
+    themeBtn.textContent = light ? "☾" : "☀";
+    document.querySelector('meta[name="theme-color"]').setAttribute("content", light ? "#ffffff" : "#0d0f14");
+}
+applyTheme(localStorage.getItem(THEME_KEY) === "light");
+themeBtn.addEventListener("click", () => {
+    const next = !document.body.classList.contains("light");
+    localStorage.setItem(THEME_KEY, next ? "light" : "dark");
+    applyTheme(next);
+});
+
+let sec = 0, timerId = null, lastTap = 0;
+const timerBtn = document.getElementById("timerBtn");
+function fmt(s) {
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+    return h > 0 ? `${h}h${String(m).padStart(2, "0")}` : `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+}
+timerBtn.addEventListener("click", () => {
+    const now = Date.now();
+    if (now - lastTap < 320) {
+        clearInterval(timerId); timerId = null; sec = 0; timerBtn.textContent = "00:00"; lastTap = 0; return;
+    }
+    lastTap = now;
+    if (timerId) { clearInterval(timerId); timerId = null; timerBtn.style.opacity = "0.65"; }
+    else {
+        timerBtn.style.opacity = "1";
+        timerId = setInterval(() => { sec++; timerBtn.textContent = fmt(sec); }, 1000);
+    }
+});
+
+let wakeLock = null;
+async function requestWake() {
+    try { if ("wakeLock" in navigator && !wakeLock) wakeLock = await navigator.wakeLock.request("screen"); } catch (_) {}
+}
+document.addEventListener("touchstart", requestWake, { once: true, passive: true });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { wakeLock = null; requestWake(); } });
+</script>
+</body>
+</html>

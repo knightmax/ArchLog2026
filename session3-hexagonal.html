@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="AL S3 · Hexa">
+    <meta name="theme-color" content="#0d0f14">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='38' fill='%230d0f14'/%3E%3Crect x='14' y='14' width='152' height='152' rx='28' fill='none' stroke='%238b5cf6' stroke-width='8'/%3E%3Ctext x='90' y='108' text-anchor='middle' font-family='system-ui,sans-serif' font-weight='900' font-size='64' fill='%23a78bfa'%3ES3%3C/text%3E%3C/svg%3E">
+    <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22AL%20Session%203%20%E2%80%94%20Hexagonal%22%2C%22short_name%22%3A%22AL%20S3%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230d0f14%22%2C%22theme_color%22%3A%22%237c3aed%22%7D">
+    <title>Notes Oral · S3 Architecture Hexagonale</title>
+    <style>
+        :root {
+            --bg: #0d0f14;
+            --surface: #171524;
+            --text: #f3f4f6;
+            --muted: #9ca3af;
+            --accent: #a78bfa;
+            --accent-solid: #7c3aed;
+            --accent-bg: rgba(167, 139, 250, 0.16);
+            --border: rgba(255, 255, 255, 0.1);
+            --font-scale: 1;
+        }
+        body.light {
+            --bg: #ffffff;
+            --surface: #f5f3ff;
+            --text: #111827;
+            --muted: #4b5563;
+            --accent: #6d28d9;
+            --accent-solid: #7c3aed;
+            --accent-bg: rgba(124, 58, 237, 0.11);
+            --border: rgba(0, 0, 0, 0.12);
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body {
+            margin: 0; padding: 0; height: 100%; overflow: hidden;
+            background: var(--bg); color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
+        }
+        #progress {
+            position: fixed; top: env(safe-area-inset-top, 0px); left: 0; height: 3px;
+            background: var(--accent-solid); width: 3%; z-index: 30; transition: width 0.2s ease;
+        }
+        header {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+            padding: calc(env(safe-area-inset-top, 0px) + 5px) 10px 5px;
+            background: color-mix(in srgb, var(--bg) 90%, transparent);
+            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between; gap: 6px;
+        }
+        .badge-deck {
+            background: var(--accent-solid); color: #fff; font-weight: 800; font-size: 11.5px;
+            padding: 3px 7px; border-radius: 5px; letter-spacing: 0.03em; text-decoration: none;
+        }
+        .btn-top {
+            background: var(--surface); color: var(--text); border: 1px solid var(--border);
+            border-radius: 7px; padding: 4px 8px; font-size: 12.5px; font-weight: 700;
+            cursor: pointer; font-variant-numeric: tabular-nums;
+        }
+        .controls { display: flex; align-items: center; gap: 5px; }
+        #deck {
+            height: 100vh; height: 100dvh;
+            overflow-y: scroll; scroll-snap-type: y mandatory;
+            overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch;
+        }
+        .card {
+            height: 100vh; height: 100dvh; overflow: hidden;
+            scroll-snap-align: start; scroll-snap-stop: always;
+            padding: calc(env(safe-area-inset-top, 0px) + 41px) 10px calc(env(safe-area-inset-bottom, 0px) + 6px);
+            display: flex; flex-direction: column; justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+        }
+        .card.zoomed { height: auto; min-height: 100vh; min-height: 100dvh; overflow: visible; }
+        .card-head { margin-bottom: 4px; flex-shrink: 0; }
+        .meta {
+            display: flex; align-items: center; justify-content: space-between;
+            font-size: 11px; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent);
+            margin-bottom: 1px;
+        }
+        .meta .timing { color: var(--muted); font-weight: 600; text-transform: none; letter-spacing: 0; }
+        h1 {
+            margin: 0; padding-bottom: 4px; border-bottom: 1px solid var(--border);
+            font-size: clamp(18px, 5vw, 22px); line-height: 1.14;
+            font-weight: 800; color: var(--text);
+        }
+        .points-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+        .card.zoomed .points-wrap { overflow: visible; }
+        ul.points {
+            list-style: none; margin: 0; padding: 2px 0;
+            display: flex; flex-direction: column; justify-content: space-evenly;
+            gap: var(--gap, 8px); flex: 1;
+        }
+        ul.points > li {
+            border-left: 3px solid var(--accent); padding-left: 8px;
+            font-size: var(--fs, 19px); line-height: 1.29; color: var(--text);
+            overflow-wrap: break-word;
+        }
+        ul.points > li strong { font-weight: 800; color: #ffffff; }
+        body.light ul.points > li strong { color: #000000; }
+        .tag {
+            display: inline-block; font-size: calc(var(--fs, 19px) * 0.62); font-weight: 800;
+            text-transform: uppercase; letter-spacing: 0.05em;
+            background: var(--accent-bg); color: var(--accent);
+            padding: 1px 5px; border-radius: 4px; margin-right: 5px; vertical-align: 1px;
+        }
+        .sub {
+            display: block; color: var(--muted);
+            font-size: calc(var(--fs, 19px) * 0.88); line-height: 1.25; margin-top: 2px;
+        }
+        code {
+            font-family: ui-monospace, "SF Mono", Menlo, monospace;
+            font-size: 0.88em; background: var(--surface); padding: 1px 4px;
+            border-radius: 4px; color: var(--accent);
+        }
+        .next-hint {
+            flex-shrink: 0; font-size: 11.5px; color: var(--muted);
+            padding-top: 4px; border-top: 1px dashed var(--border);
+            display: flex; justify-content: space-between; align-items: center; gap: 8px;
+        }
+        .next-hint .next-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #drawer {
+            position: fixed; inset: 0; z-index: 50; background: var(--bg);
+            display: none; flex-direction: column;
+            padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px calc(env(safe-area-inset-bottom, 0px) + 14px);
+        }
+        #drawer.open { display: flex; }
+        .drawer-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+        .drawer-list { overflow-y: auto; flex: 1; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+        .drawer-item {
+            text-align: left; background: var(--surface); color: var(--text);
+            border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+            font-size: 15px; font-weight: 600; cursor: pointer;
+        }
+        .drawer-item.active { border-color: var(--accent); color: var(--accent); }
+    </style>
+</head>
+<body>
+<div id="progress"></div>
+<header>
+    <div class="controls">
+        <a class="badge-deck" href="index.html">S3 · HEXA</a>
+        <button class="btn-top" id="slideBtn" type="button">01 / 35 ▾</button>
+    </div>
+    <div class="controls">
+        <button class="btn-top" id="timerBtn" type="button" title="Tap: start/pause · Double-tap: reset">00:00</button>
+        <button class="btn-top" id="fontBtn" type="button">A+</button>
+        <button class="btn-top" id="themeBtn" type="button">☀</button>
+    </div>
+</header>
+
+<main id="deck"></main>
+
+<div id="drawer">
+    <div class="drawer-head">
+        <strong>Aller à la slide (Session 3)</strong>
+        <button class="btn-top" id="closeDrawer" type="button">Fermer ✕</button>
+    </div>
+    <div class="drawer-list" id="drawerList"></div>
+</div>
+
+<script>
+const SLIDES = [
+  {
+    sec: "Ouverture · Session 3", time: "T+0h00 (4h)",
+    title: "Architecture Hexagonale",
+    bullets: [
+      ["CONSIGNE D'ANIMATION", "Ne PAS vendre la solution tout de suite : partir de leur vécu sur le TP1 et de l'annonce du Changement Stratégique #1"],
+      ["RYTHME", "30m Retour douleur MVC → 60m Ports & Adapters → 45m DDD tactique → 30m Config & Tests → 30m ArchUnit → 15m ACL/MapStruct → 30m IA Spec-Driven"],
+      ["ENJEU SOUTENANCE", "Cœur direct des critères Argumentation architecturale (25 %) et Résilience démontrée (20 %)"]
+    ]
+  },
+  {
+    sec: "01 · Retour", time: "T+0h05",
+    title: "Retour sur le changement #1",
+    bullets: [
+      ["TOUR DE SALLE EXPRESS", "Noter au tableau : « Dans votre MVC actuel, que se passe-t-il si on passe d'H2 à PostgreSQL — ou demain de PostgreSQL à MongoDB / API externe ? »"],
+      ["EFFET DOMINO À L'ÉCRAN", "`@Entity` réécrite · `JpaRepository` réécrit · `Service` impacté (manipule directement les entités JPA, lazy loading, mots SQL réservés `order`/`key`) · Tests cassés"],
+      ["CONSTAT", "Même en ayant bien séparé `controller` / `service` / `repository`, le métier est prisonnier du modèle de persistance"]
+    ]
+  },
+  {
+    sec: "01 · Problème", time: "T+0h15",
+    title: "Le problème fondamental",
+    bullets: [
+      ["DIAGNOSTIC", "En MVC / N-Tier, la flèche pointe dans le mauvais sens : **le domaine dépend de l'infrastructure**"],
+      ["CONTAMINATION JPA", "Constructeur vide obligatoire pour Hibernate, setters mutables, `@OneToMany`, `@Column` au milieu des règles tarifaires UniCafé"],
+      ["TESTS LENTS", "Impossible de tester une règle de commande en 1 ms sans charger le contexte Spring ou mocker des proxies JPA"],
+      ["OBJECTIF DU JOUR", "Inverser la gravité : le métier au centre ne doit plus savoir si la base est SQL, NoSQL, un fichier ou une `HashMap`"]
+    ]
+  },
+  {
+    sec: "01 · Contexte", time: "T+0h22",
+    title: "Généalogie : DDD → Hexagonal → Clean",
+    bullets: [
+      ["CHRONOLOGIE", "3 œuvres fondatrices à connaître pour tout entretien d'architecture :"],
+      ["2003 — ERIC EVANS (DDD)", "Le *Blue Book* (560 p.) : la vraie complexité d'un logiciel n'est pas technique, elle est dans la compréhension et la modélisation du métier"],
+      ["2005 — ALISTAIR COCKBURN", "*Ports & Adapters* : la réponse structurelle pour mettre le modèle DDD à l'abri des frameworks et bases de données"],
+      ["2012 — ROBERT C. MARTIN", "*Clean Architecture* : formalise les cercles concentriques, les Use Cases explicites et la *Dependency Rule*"],
+      ["PORTÉE EN M1", "Aujourd'hui : DDD tactique (Entity, Value Object, Aggregate) ; Session 5 : DDD stratégique (Bounded Contexts)"]
+    ]
+  },
+  {
+    sec: "02 · Hexagonal", time: "T+0h30",
+    title: "La promesse (Cockburn, 2005)",
+    bullets: [
+      ["HISTOIRE", "Publié en 2005 sur le blog de Cockburn, quasi ignoré pendant 5 ans avant de devenir le standard industriel Java/Kotlin"],
+      ["POURQUOI UN HEXAGONE ?", "Zéro signification du chiffre 6 ! Juste une forme géométrique avec assez de facettes pour dessiner plusieurs entrées/sorties à égalité (contrairement au haut/bas du N-Tier)"],
+      ["CITATION", "Être piloté indifféremment par un humain, une API, un batch ou **un test automatisé**, en isolation totale de la BDD réelle"],
+      ["EXEMPLE LOCAL", "**Decathlon** (Villeneuve-d'Ascq) et **La Redoute** (Roubaix) structurent leurs backends Java en hexagonal — et co-utilisent **AKHQ** (créé par Ludovic Dehon dans le Nord) : c'est en prod à 15 km d'ici !"]
+    ]
+  },
+  {
+    sec: "02 · Hexagonal", time: "T+0h40",
+    title: "Ports & Adapters (Schéma gauche / centre / droite)",
+    bullets: [
+      ["SYMÉTRIE GAUCHE / DROITE", "**Gauche = Driving (primaire)** : qui démarre l'action (Web REST, Mobile gRPC, CLI, Test JUnit) · **Droite = Driven (secondaire)** : ce dont le métier a besoin (PostgreSQL, Kafka, Mail)"],
+      ["CENTRE = L'HEXAGONE", "Contient la logique métier + les **Ports** (interfaces Java appartenant au domaine)"],
+      ["EXEMPLE INDUSTRIEL", "Demander : « Qui connaît **Gravitee** ? » (Leader Gartner API Management, boîte française utilisée par **Auchan** à 10 km)", "Gravitee se pose à gauche devant n'importe quel backend sans changer 1 ligne du domaine : un pur *driving adapter* industriel"]
+    ]
+  },
+  {
+    sec: "02 · Ports", time: "T+0h48",
+    title: "Driving Ports (Ports d'entrée)",
+    bullets: [
+      ["DÉFINITION", "Contrat de ce que l'application **OFFRE** au monde extérieur = les cas d'usage (*Use Cases* / *API entrante*)"],
+      ["OÙ VIT L'INTERFACE ?", "Dans le domaine (`domain.port.driving`, ex. `MenuQueryPort`, `OrderUseCasePort`)"],
+      ["QUI IMPLÉMENTE / QUI APPELLE ?", "Implémenté **à l'intérieur** (par le service domaine/application) · Appelé **depuis l'extérieur** (`MenuController` REST, `GrpcCatalogueAdapter`, tests)"],
+      ["CODE À L'ÉCRAN", "`PlaceOrderUseCase.placeOrder(PlaceOrderCommand)` : vocabulaire 100 % métier, aucun `HttpServletRequest` ni `ResponseEntity` !"]
+    ]
+  },
+  {
+    sec: "02 · Ports", time: "T+0h55",
+    title: "Driven Ports (Ports de sortie / SPI)",
+    bullets: [
+      ["DÉFINITION", "Contrat de ce que le domaine **EXIGE** du monde extérieur pour accomplir sa tâche (*SPI — Service Provider Interface*)"],
+      ["INVERSION DE DÉPENDANCE (DIP)", "L'interface `OrderRepository` est définie **DANS `domain`** avec les types du domaine, mais implémentée **DANS `infrastructure`**"],
+      ["STORY VOGELS (2006)", "Werner Vogels (CTO Amazon, interview ACM Queue) : *« You build it, you run it »* — chaque périmètre maîtrise son contrat"],
+      ["QUESTION SALLE", "« Le port définit le QUOI, l'adapter définit le COMMENT : qui dicte la signature de la méthode ? » → **Toujours le domaine !**"]
+    ]
+  },
+  {
+    sec: "02 · Adapters", time: "T+1h03",
+    title: "Adapters = Implémentations interchangeables",
+    bullets: [
+      ["LECTURE DU DIAGRAMME", "En haut (Driving) : `@RestController`, `@GrpcService`, `CLI` appellent tous le MÊME `PlaceOrderUseCase`"],
+      ["EN BAS (DRIVEN)", "`JpaOrderAdapter` (Postgres) ou `InMemoryOrderRepository` (Tests) implémentent tous deux `OrderRepository`"],
+      ["ANALOGIE PRISE ÉLECTRIQUE", "Le Port = la norme de la prise murale 230V ; l'Adapter = le chargeur USB-C ou l'adaptateur UK qu'on branche dessus"],
+      ["TEASER SESSION 6", "Ajouter gRPC en Session 6 = brancher une nouvelle fiche sur `MenuQueryPort` sans ouvrir le mur !"]
+    ]
+  },
+  {
+    sec: "02 · Flux", time: "T+1h10",
+    title: "Flux complet d'une requête (Séquence)",
+    bullets: [
+      ["SUIVRE LA FLÈCHE DE GAUCHE À DROITE", "1) `POST /api/orders` JSON arrive sur `RestAdapter` → converti en commande/types métier"],
+      ["ENTRÉE HEXAGONE", "2) Appel du Driving Port `UseCase.placeOrder(...)` → instancie et valide l'agrégat `Order.validate()` (100 % pur Java)"],
+      ["SORTIE HEXAGONE", "3) Le `UseCase` appelle le Driven Port `OrderRepository.save(order)` sans savoir qui est derrière"],
+      ["RETOUR INFRA", "4) `JpaAdapter` mappe `Order → OrderJpaEntity`, sauve en SQL, remonte le résultat que `RestAdapter` sérialise en `OrderResponse` (`201`)"],
+      ["BARRIÈRE ÉTANCHE", "À chaque frontière, on traduit les objets : aucun DTO REST n'entre dans l'hexagone, aucune `@Entity` JPA n'y pénètre"]
+    ]
+  },
+  {
+    sec: "03 · DDD Tactique", time: "T+1h20",
+    title: "Pureté du domaine (Zone sanctuarisée)",
+    bullets: [
+      ["RÈGLE D'OR", "Dans le module Maven `unicafe-domain/pom.xml` : **ZÉRO dépendance compile** vers Spring, Hibernate/JPA, Jackson, Kafka ou gRPC"],
+      ["COLONNE INTERDIT", "`@Entity`, `@Table`, `@Service`, `@Component`, `@Transactional`, `import org.springframework.*`, `import jakarta.persistence.*`"],
+      ["COLONNE AUTORISÉ", "`java.time.*`, `java.util.*`, `record`, `enum`, `sealed interface`, classes métier riches et exceptions métier (`EmptyCartException`, `FullSlotException`)"],
+      ["AVANTAGE MAVEN", "Avec un module Maven séparé `unicafe-domain`, un `import org.springframework...` ne compile tout simplement pas !"]
+    ]
+  },
+  {
+    sec: "03 · DDD Entity", time: "T+1h28",
+    title: "DDD : Entity (Entité métier ≠ @Entity JPA !)",
+    bullets: [
+      ["DÉSAMBIGUÏSATION CRITIQUE", "Une **Entity DDD** n'a RIEN à voir avec `@jakarta.persistence.Entity` !"],
+      ["CARACTÉRISTIQUE #1 : IDENTITÉ", "Définie par son identifiant (`OrderId`) qui survit aux changements d'état (`VALIDATED → PREPARING → READY → PICKED_UP`)"],
+      ["CARACTÉRISTIQUE #2 : COMPORTEMENT RICHE", "Pas de `order.setStatus(READY)` public ! Des méthodes métier expressives : `order.startPreparing()`, `order.cancel(now)`"],
+      ["PROTECTION DES INVARIANTS", "L'entité refuse elle-même un état illégal (ex. annuler une commande déjà en préparation en cuisine → lève une exception métier)"]
+    ]
+  },
+  {
+    sec: "03 · DDD Value Object", time: "T+1h36",
+    title: "DDD : Value Object",
+    bullets: [
+      ["DÉFINITION", "Objet **sans identité propre**, défini uniquement par la valeur de ses attributs ( deux billets de 5 € sont interchangeables )"],
+      ["3 PROPRIÉTÉS", "**Immuable** (toute opération `money.add(...)` renvoie une NOUVELLE instance) · **Auto-validant** dès la construction · Égalité par valeur"],
+      ["JAVA 25 IDIOMATIQUE", "Le `record` Java avec constructeur compact est l'outil parfait : `public record Money(int amountInCents) { public Money { if (amountInCents < 0) throw ...; } }`"],
+      ["ANTI-PRIMITIVE OBSESSION", "Typer `OrderId`, `CustomerId`, `SlotId`, `Money` évite d'inverser accidentellement `placeOrder(String slotId, String customerId)` !"],
+      ["CONSIGNE UNICAFÉ", "Manipuler les prix en **centimes entiers (`Money.ofCents(450)`)** — jamais de `double` (erreurs d'arrondi binaire IEEE 754)"]
+    ]
+  },
+  {
+    sec: "03 · DDD Aggregate", time: "T+1h45",
+    title: "DDD : Aggregate & Aggregate Root",
+    bullets: [
+      ["PROBLÈME RÉSOLU", "Si n'importe qui modifie une `OrderLine` directement en mémoire ou en BDD, le total et le plafond de 5 articles de `Order` deviennent faux"],
+      ["GRAPPE DE COHÉRENCE", "Un **Aggregate** regroupe une racine (**Aggregate Root**, ex. `Order` ou `Cart`) et ses objets internes (`OrderLine`, `CartItem`)"],
+      ["RÈGLE D'ACCÈS UNIQUE", "L'extérieur ne parle QU'À la racine (`cart.addItem(...)`), retourne `List.copyOf(lines)` non modifiable, et il n'y a qu'**un seul Repository par Aggregate Root** (`OrderRepository`, jamais `OrderLineRepository` !)"],
+      ["FRONTIÈRE TRANSACTIONNELLE", "1 transaction sauvegarde 1 agrégat complet de façon atomique"]
+    ]
+  },
+  {
+    sec: "04 · Application", time: "T+2h00 (après pause)",
+    title: "Application Service — Orchestration d'un Use Case",
+    bullets: [
+      ["RÔLE DE CHEF D'ORCHESTRE", "`PlaceOrderService` implémente le driving port `PlaceOrderUseCase` : il coordonne les étapes sans voler la logique métier des entités"],
+      ["RECETTE EN 4 LIGNES", "1) Charger les données via les driven ports (`catalog`, `slots`, `carts`) · 2) Invoquer le comportement du domaine (`slot.reserveSpot()`, `Order.createFromCart(...)`) · 3) Sauvegarder (`orders.save(...)`) · 4) Publier l'événement (`events.publish(...)`)"],
+      ["TEST DU BON PLACEMENT", "Si un `Service` contient 40 `if` sur les champs internes de `Order` avec des getters/setters → modèle anémique, rapatrier dans `Order` !"]
+    ]
+  },
+  {
+    sec: "04 · Structure", time: "T+2h08",
+    title: "Structure de packages & modules",
+    bullets: [
+      ["LECTURE DE L'ARBRE", "Séparation limpide entre `domain/` (`model`, `port/driving`, `port/driven`, `service`) et `infrastructure/` (`persistence`, `adapter/rest`, `configuration`, `mapper`)"],
+      ["EN TP SESSION 4", "Nous allons encore plus loin que les simples packages : **3 modules Maven physiques** fournis dans `squelettes/phase2-hexagonal/` (`unicafe-domain`, `unicafe-application`, `unicafe-infrastructure`)"],
+      ["SCREAMING ARCHITECTURE", "En ouvrant `domain/model`, on comprend immédiatement qu'on est dans une cafétéria (`MenuItem`, `Cart`, `Order`, `PickupSlot`), pas dans « une appli Spring JPA »"]
+    ]
+  },
+  {
+    sec: "05 · ACL", time: "T+2h15",
+    title: "Anti-Corruption Layer (ACL) & MapStruct",
+    bullets: [
+      ["CONCEPT DDD", "L'**Anti-Corruption Layer** est un sas de traduction qui empêche un modèle externe ou technique (tables SQL, JSON, Protobuf) de polluer votre domaine"],
+      ["COÛT DU MAPPING", "Oui, il faut convertir `Order (domaine) ↔ OrderJpaEntity (JPA)` et `Order ↔ OrderResponse (REST)`"],
+      ["MAPSTRUCT À LA RESCOUSSE", "`@Mapper(componentModel = \"spring\")` génère le code Java de conversion **à la compilation (`mvn compile`)** : zéro réflexion au runtime, ultra-rapide, erreur de compilation si un champ est oublié !"],
+      ["CAS COMPLEXES", "Pour reconstruire un agrégat immuable avec constructeur métier, une méthode `default` Java de 8 lignes dans le mapper reste très lisible"]
+    ]
+  },
+  {
+    sec: "05 · Adapter JPA", time: "T+2h22",
+    title: "Driven Adapter — JPA en pratique",
+    bullets: [
+      ["COMPOSITION PROPRE", "`JpaOrderAdapter` implémente le port domaine `OrderRepository` et encapsule `SpringDataOrderRepository` (interface JPA) + `OrderPersistenceMapper`"],
+      ["POURQUOI PAS `OrderJpaRepository extends JpaRepository, OrderRepository` ?", "Parce que `JpaRepository` impose les entités JPA (`OrderJpaEntity`) dans ses signatures génériques, alors que le port domaine manipule le POJO `Order` !"],
+      ["OÙ METTRE `@Transactional` ?", "Ici sur l'adapter (ou sur une façade transactionnelle côté `infrastructure`), de sorte que `domain` n'importe jamais `org.springframework.transaction.*`"]
+    ]
+  },
+  {
+    sec: "06 · Configuration", time: "T+2h30",
+    title: "Configuration Spring sans polluer le domaine",
+    bullets: [
+      ["QUESTION CLASSIQUE ÉTUDIANTE", "« Si je retire `@Service` de `MenuService` et `OrderService`, comment Spring peut-il les injecter dans mes `@RestController` ? »"],
+      ["RÉPONSE SUR LA SLIDE", "Une classe `@Configuration` (`DomainConfiguration`) dans **`unicafe-infrastructure`** déclare explicitement les méthodes `@Bean` qui font `return new PlaceOrderService(repo, catalog, events);`"],
+      ["AVANTAGES", "1) `domain` reste 100 % pur Java · 2) Tout l'assemblage de l'application se lit en un seul fichier central explicite (fini la magie noire du scan implicite)"]
+    ]
+  },
+  {
+    sec: "07 · Tests", time: "T+2h38",
+    title: "Tests : le vrai game changer",
+    bullets: [
+      ["CHIFFRES À FAIRE RESSENTIR", "Test unitaire domaine pur : **~1 à 5 ms** · Test d'intégration `@DataJpaTest` / `@WebMvcTest` : **~500 ms à 2 s** · Test E2E complet : **several seconds**"],
+      ["PYRAMIDE SAINE", "80 % de vos règles métier (plafond panier 5 articles, plat hors menu du jour, créneau plein, calcul centimes, annulation refusée si en cuisine) se testent au niveau 1 ms !"],
+      ["CONFORT DÉVELOPPEUR", "Lancer 50 tests métier en 0,1 seconde donne une boucle de feedback instantanée"]
+    ]
+  },
+  {
+    sec: "07 · Tests", time: "T+2h44",
+    title: "Test unitaire — Domaine pur (zéro Spring, zéro Mockito)",
+    bullets: [
+      ["LECTURE DU CODE", "Regardez les champs de `PlaceOrderServiceTest` : pas de `@SpringBootTest`, pas de `@ExtendWith(MockitoExtension.class)`, juste du Java standard !"],
+      ["FAKES > MOCKS FRAGILES", "Un mock Mockito (`when(repo.save(...)).thenReturn(...)`) fige l'implémentation interne ; un **Fake In-Memory** teste le vrai comportement d'état"],
+      ["LISIBILITÉ", "Given (catalogue + panier remplis) → When (`service.placeOrder(...)`) → Then (commande `VALIDATED` présente dans le fake repo + événement capturé par le spy)"]
+    ]
+  },
+  {
+    sec: "07 · Tests", time: "T+2h50",
+    title: "Fake In-Memory (15 lignes de Java)",
+    bullets: [
+      ["DÉMYSTIFIER", "`InMemoryOrderRepository implements OrderRepository` = une simple `Map<OrderId, Order>` !"],
+      ["DOUBLE USAGE", "1) Sert dans tous vos tests unitaires du domaine · 2) Permet même de démarrer un prototype d'application avant d'avoir branché PostgreSQL"],
+      ["PREUVE DU DIP", "Le fait qu'une `HashMap` de 15 lignes puisse remplacer PostgreSQL sans toucher `OrderService` est la preuve vivante que votre port est bien conçu"]
+    ]
+  },
+  {
+    sec: "08 · ArchUnit", time: "T+2h56",
+    title: "ArchUnit — Règles hexagonales",
+    bullets: [
+      ["GARDE-FOU AUTOMATIQUE", "En équipe (ou avec un agent IA), il suffit d'un `Alt+Enter` malheureux dans l'IDE pour importer `@Transactional` ou une classe `infrastructure` dans `domain`"],
+      ["LES 2 RÈGLES VITALES À L'ÉCRAN", "1) `noClasses().that().resideInAPackage(\"..domain..\").should().dependOnClassesThat().resideInAnyPackage(\"..infrastructure..\", \"org.springframework..\", \"jakarta.persistence..\")`"],
+      ["SENS UNIQUE", "2) `layeredArchitecture()` : `Domain` ne dépend de personne, `Infrastructure` dépend de `Domain`"],
+      ["DANS LE SQUELETTE TP2", "`HexagonalArchitectureTest` est déjà pré-câblé dans `squelettes/phase2-hexagonal/` : gardez-le vert à chaque étape !"]
+    ]
+  },
+  {
+    sec: "09 · Comparaison", time: "T+3h04",
+    title: "Clean / Onion / Hexagonal — Même combat",
+    bullets: [
+      ["DÉDRAMATISER LE JARGON", "En offre d'emploi ou en conférence, ils verront *Hexagonal* (Cockburn 2005), *Onion* (Palermo 2008) et *Clean Architecture* (Uncle Bob 2012)"],
+      ["DÉNOMINATEUR COMMUN", "95 % identiques : **le métier pur au centre + toutes les flèches de dépendance pointent vers l'intérieur**"],
+      ["NUANCES MINEURES", "Clean & Onion détaillent davantage les cercles internes (`Entities` vs `Use Cases` / `Application Services`), Hexagonal insiste sur la symétrie gauche/droite des Ports & Adapters"]
+    ]
+  },
+  {
+    sec: "09 · Pièges", time: "T+3h10",
+    title: "Erreurs fréquentes (Ce qu'on voit en soutenance !)",
+    bullets: [
+      ["PIÈGE #1 : LEAKY ABSTRACTION", "Regardez le code à droite : `Page<Order> findAll(Pageable p)` dans un port `domain` → `Page` et `Pageable` viennent de **Spring Data** ! Le port a fui !"],
+      ["PIÈGE #2 : ANEMIC DOMAIN", "Avoir créé 3 modules Maven parfaits, mais des classes `domain/model` qui n'ont que des getters/setters et 0 méthode métier"],
+      ["PIÈGE #3 : FAUSSE ISOLATION", "Retourner `OrderJpaEntity` ou un DTO REST à travers le port par paresse de mapping"],
+      ["PIÈGE #4 : OVER-ENGINEERING", "Mettre 18 interfaces et 3 modules sur un micro-script jetable sans logique métier → transition vers la slide suivante"]
+    ]
+  },
+  {
+    sec: "09 · Décision", time: "T+3h17",
+    title: "Quand utiliser l'hexagonal ? (Esprit critique ADR)",
+    bullets: [
+      ["POSTURE ATTENDUE À L'ORAL", "Un bon architecte ne répond jamais « l'hexagonal est toujours meilleur que MVC » — il pèse le retour sur investissement !"],
+      ["OUI FRANC", "Règles métier riches · Durée de vie longue · Multi-canaux (REST + gRPC + Kafka) · Changement probable de briques techniques · Besoin fort de tests unitaires rapides"],
+      ["NON (OVERKILL)", "CRUD pur d'administration sans invariant métier · Prototype/POC jetable en 48h"],
+      ["LIEN DIRECT ADR-002", "Dans votre `ADR-002`, documentez AUSSI les inconvénients acceptés (multiplication des classes et mappers MapStruct)"]
+    ]
+  },
+  {
+    sec: "10 · Spec-Driven", time: "T+3h23",
+    title: "Spec-Driven Development (TDD naturel)",
+    bullets: [
+      ["POURQUOI PERSONNE NE FAIT DE TDD EN N-TIER ?", "Parce qu'écrire un test avant le code quand il faut mocker `EntityManager` et démarrer Spring prend 20 minutes de plomberie"],
+      ["POURQUOI ÇA CHANGE TOUT ICI", "En hexagonal, la spécification = **1 interface de Port + 1 test JUnit pur en mémoire**"],
+      ["CYCLE RED → GREEN → REFACTOR", "1) Test rouge sur le port (ex. refus d'un 6e article identique au panier) · 2) Code métier pur en 2 minutes (vert en 5 ms) · 3) Refactoring serein"]
+    ]
+  },
+  {
+    sec: "10 · Events", time: "T+3h28",
+    title: "Domain Events (Préparer le découplage)",
+    bullets: [
+      ["DÉFINITION", "Trace immuable (`record`) d'un fait métier accompli, toujours nommé **au passé** : `OrderValidatedEvent`, `OrderCancelledEvent`"],
+      ["CODE À L'ÉCRAN", "Le `record` vit dans `domain` (aucune dépendance Kafka) et est émis via un driven port `OrderEventPublisher`"],
+      ["PONT VERS SESSION 5-6", "En Session 4, l'implémentation peut être un simple logger ou un spy en mémoire ; en Session 6, on branchera `KafkaOrderEventPublisher` sans toucher 1 caractère du domaine !"]
+    ]
+  },
+  {
+    sec: "11 · REST Adapter", time: "T+3h33",
+    title: "Driving Adapter — REST côté Infrastructure",
+    bullets: [
+      ["LECTURE DU CODE", "`OrderController` vit désormais dans `unicafe-infrastructure` (`adapter/rest`)"],
+      ["INJECTION DU PORT, PAS DU SERVICE", "`private final PlaceOrderUseCase placeOrder;` → le controller ne sait même pas quelle classe concrète implémente le cas d'usage !"],
+      ["TEST `@WebMvcTest`", "Se teste isolément avec `MockMvc` et `@MockitoBean PlaceOrderUseCase` pour vérifier uniquement le contrat HTTP / OpenAPI (`201`, validation `400`, JSON)"]
+    ]
+  },
+  {
+    sec: "11 · Règle d'or", time: "T+3h37",
+    title: "La règle fondamentale (Dependency Rule)",
+    bullets: [
+      ["UNE PHRASE À GRAVER", "**Toutes les dépendances du code source (`import`, `pom.xml`) pointent vers l'intérieur — vers le domaine.**"],
+      ["JAMAIS / TOUJOURS", "JAMAIS `domain → infrastructure` · TOUJOURS `infrastructure → domain`"],
+      ["ASTUCE MNÉMOTECHNIQUE", "Au runtime, le controller appelle le domaine qui appelle l'adapter JPA ; mais à la **compilation**, c'est l'adapter JPA qui dépend de l'interface du domaine (grâce au DIP !)"]
+    ]
+  },
+  {
+    sec: "12 · Module IA #2", time: "T+3h41",
+    title: "IA & Hexagonal (Spec-Driven + Plan Mode)",
+    bullets: [
+      ["WORKFLOW EN 4 TEMPS", "1) **Humain** écrit les interfaces de Ports + `HexagonalArchitectureTest` + 1 test domaine ROUGE · 2) **IA en `Plan Mode`** (lecture seule) propose les fichiers · 3) **Humain** critique le plan · 4) **IA** implémente brique par brique"],
+      ["POURQUOI C'EST REDOUTABLE", "Vous avez verrouillé les rails : l'agent IA n'a plus aucune liberté pour inventer une mauvaise architecture"],
+      ["INSTRUCTIONS SCOPÉES", "Montrer `.github/instructions/domain.instructions.md` (`applyTo: \"**/domain/**\"`) : interdit formellement à l'agent tout `@Service` ou `@Entity` dès qu'il ouvre un fichier du domaine"],
+      ["FILET OBJECTIF", "Même si le LLM hallucine un import Spring, `mvn test` échoue instantanément grâce au `pom.xml` pur et à ArchUnit"]
+    ]
+  },
+  {
+    sec: "Récapitulatif", time: "T+3h48",
+    title: "Ce qu'on retient (Mindmap Session 3)",
+    bullets: [
+      ["HEXAGONAL", "Domaine pur au centre · Ports = interfaces du domaine (Driving entrée / Driven sortie) · Adapters = détails techniques interchangeables"],
+      ["DDD TACTIQUE", "Entity riche (identité + invariants) · Value Object immuable (`record` auto-validant, `Money` en centimes) · Aggregate Root gardien de cohérence"],
+      ["TESTS & OUTILS", "80 % de tests unitaires purs en millisecondes avec Fakes In-Memory · MapStruct pour l'ACL · ArchUnit pour verrouiller la Dependency Rule"]
+    ]
+  },
+  {
+    sec: "Récapitulatif", time: "T+3h51",
+    title: "Changement #1 résolu !",
+    bullets: [
+      ["MIROIR DE LA SLIDE 2", "Reprendre exactement le tableau du début de séance (changer H2 → PostgreSQL, ou demain PostgreSQL → MongoDB) :"],
+      ["BILAN D'IMPACT", "Entities & VOs domaine : **0 changement** · Ports : **0 changement** · Services métier : **0 changement** · Tests unitaires : **100 % verts sans retouche**"],
+      ["SEUL IMPACT", "Uniquement dans `unicafe-infrastructure` (driver/config PostgreSQL ou nouvel adapter) → **c'est ça, la résilience démontrée (20 % de la note) !**"]
+    ]
+  },
+  {
+    sec: "Cas concret · UniCafé", time: "T+3h55",
+    title: "Mapping MVC → Hexagonal dans UniCafé",
+    bullets: [
+      ["GUIDE PRATIQUE POUR LE TP2", "Parcourir la table de correspondance ligne par ligne pour qu'aucun binôme ne soit bloqué devant sa page blanche en Session 4 :"],
+      ["LA SCISSION CLÉ", "L'ancienne classe `MenuItem (@Entity)` ne disparaît pas : elle **se scinde en deux** → `MenuItem` (POJO/record métier pur dans `domain`) + `MenuItemJpaEntity` (`@Entity` dans `infrastructure`) reliés par `MenuItemMapper`"],
+      ["SERVICES & REPOS", "`MenuService` perd `@Service`, implémente `MenuQueryPort`, et est déclaré `@Bean` dans `DomainConfiguration` ; `MenuRepository` devient le port `MenuRepositoryPort` implémenté par `JpaMenuAdapter`"],
+      ["QUESTION HONNÊTETÉ", "« 10 concepts métier = 10 mappers MapStruct : vous voyez concrètement le coût assumé dans votre ADR-002 ! »"]
+    ]
+  },
+  {
+    sec: "À suivre · Session 4", time: "T+3h58",
+    title: "Session 4 — TP Refactoring Hexagonal & PostgreSQL",
+    bullets: [
+      ["GAIN DE TEMPS MAJEUR", "Partir directement du squelette Maven 3 modules fourni dans `squelettes/phase2-hexagonal/` (déjà configuré Java 25, Spring Boot 4.2.1, MapStruct, ArchUnit)"],
+      ["PLAN DE BATAILLE TP2", "1) Rédiger `ADR-002` + schéma Ports & Adapters · 2) Extraire `domain` pur + tests unitaires en mémoire · 3) Câbler adapters REST (contrat `openapi.yaml` toujours respecté !) & JPA · 4) Basculer d'H2 à PostgreSQL 17 (`docker compose up -d postgres`)"],
+      ["OBJECTIF DE FIN DE SÉANCE", "`mvn dependency:tree -pl unicafe-domain` sans aucun Spring/JPA + `HexagonalArchitectureTest` vert + application tournant sur PostgreSQL 17 !"]
+    ]
+  }
+];
+
+const STORAGE_KEY = "al_oral_s3_idx";
+const THEME_KEY = "al_oral_theme";
+const FONT_KEY = "al_oral_zoom";
+const ZOOMS = [1.0, 1.15, 0.9];
+const ZOOM_LABELS = ["Auto", "XL", "M"];
+let zoomIdx = Number(localStorage.getItem(FONT_KEY) || 0) % ZOOMS.length;
+
+const deck = document.getElementById("deck");
+const drawer = document.getElementById("drawer");
+const drawerList = document.getElementById("drawerList");
+const slideBtn = document.getElementById("slideBtn");
+const fontBtn = document.getElementById("fontBtn");
+const progress = document.getElementById("progress");
+
+function fmtMd(raw) {
+    return String(raw)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+}
+
+function render() {
+    deck.innerHTML = SLIDES.map((s, i) => {
+        const num = String(i + 1).padStart(2, "0");
+        const tot = String(SLIDES.length).padStart(2, "0");
+        const next = SLIDES[i + 1] ? `↓ ${String(i + 2).padStart(2, "0")} · ${SLIDES[i + 1].title}` : "✓ Fin Session 3";
+        const lis = s.bullets.map(b => {
+            const sub = b[2] ? `<span class="sub">↳ ${fmtMd(b[2])}</span>` : "";
+            return `<li><span class="tag">${fmtMd(b[0])}</span>${fmtMd(b[1])}${sub}</li>`;
+        }).join("");
+        return `<section class="card" data-idx="${i}">
+            <div class="card-head">
+                <div class="meta"><span>${num}/${tot} · ${fmtMd(s.sec)}</span><span class="timing">${fmtMd(s.time)}</span></div>
+                <h1>${fmtMd(s.title)}</h1>
+            </div>
+            <div class="points-wrap"><ul class="points">${lis}</ul></div>
+            <div class="next-hint"><span class="next-title">${fmtMd(next)}</span><span>↕</span></div>
+        </section>`;
+    }).join("");
+
+    drawerList.innerHTML = SLIDES.map((s, i) =>
+        `<button class="drawer-item" data-go="${i}" type="button">${String(i + 1).padStart(2, "0")} · ${fmtMd(s.title)} <small style="opacity:.65">(${fmtMd(s.sec)})</small></button>`
+    ).join("");
+}
+
+render();
+const cards = Array.from(document.querySelectorAll(".card"));
+let current = 0;
+
+function fitAllCards() {
+    const mult = ZOOMS[zoomIdx];
+    fontBtn.textContent = ZOOM_LABELS[zoomIdx];
+    cards.forEach(card => {
+        card.classList.remove("zoomed");
+        const wrap = card.querySelector(".points-wrap");
+        const ul = card.querySelector(".points");
+        const avail = wrap.clientHeight;
+        if (avail <= 40) return;
+
+        ul.style.flex = "0 0 auto";
+        ul.style.justifyContent = "flex-start";
+
+        let lo = 12.5, hi = 30.0, best = 15.0;
+        for (let iter = 0; iter < 11; iter++) {
+            const mid = (lo + hi) / 2;
+            card.style.setProperty("--fs", mid.toFixed(2) + "px");
+            card.style.setProperty("--gap", Math.max(4, Math.round(mid * 0.42)) + "px");
+            if (ul.offsetHeight <= avail - 2) { best = mid; lo = mid; }
+            else { hi = mid; }
+        }
+
+        const finalFs = best * mult;
+        card.style.setProperty("--fs", finalFs.toFixed(2) + "px");
+        card.style.setProperty("--gap", Math.max(4, Math.round(finalFs * 0.42)) + "px");
+        ul.style.flex = "1";
+        ul.style.justifyContent = "space-evenly";
+
+        if (mult > 1.02 && ul.scrollHeight > avail + 4) {
+            card.classList.add("zoomed");
+        }
+    });
+}
+
+fitAllCards();
+let resizeTimer;
+window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => { fitAllCards(); goTo(current, false); }, 80);
+});
+
+function updateUI(idx) {
+    current = idx;
+    localStorage.setItem(STORAGE_KEY, String(idx));
+    slideBtn.textContent = `${String(idx + 1).padStart(2, "0")}/${SLIDES.length} ▾`;
+    progress.style.width = `${((idx + 1) / SLIDES.length) * 100}%`;
+    drawerList.querySelectorAll(".drawer-item").forEach((el, i) => el.classList.toggle("active", i === idx));
+}
+
+function goTo(idx, smooth = false) {
+    if (idx < 0 || idx >= cards.length) return;
+    cards[idx].scrollIntoView({ behavior: smooth ? "smooth" : "instant" });
+    updateUI(idx);
+}
+
+const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+        if (e.isIntersecting) updateUI(Number(e.target.dataset.idx));
+    });
+}, { root: deck, threshold: 0.55 });
+cards.forEach(c => io.observe(c));
+
+const saved = Number(localStorage.getItem(STORAGE_KEY) || 0);
+if (saved > 0 && saved < cards.length) setTimeout(() => goTo(saved, false), 30);
+else updateUI(0);
+
+slideBtn.addEventListener("click", () => drawer.classList.add("open"));
+document.getElementById("closeDrawer").addEventListener("click", () => drawer.classList.remove("open"));
+drawerList.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-go]");
+    if (!btn) return;
+    drawer.classList.remove("open");
+    goTo(Number(btn.dataset.go), false);
+});
+
+document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); goTo(current + 1, true); }
+    else if (e.key === "ArrowUp" || e.key === "ArrowLeft") { e.preventDefault(); goTo(current - 1, true); }
+});
+
+fontBtn.addEventListener("click", () => {
+    zoomIdx = (zoomIdx + 1) % ZOOMS.length;
+    localStorage.setItem(FONT_KEY, String(zoomIdx));
+    fitAllCards();
+    goTo(current, false);
+});
+
+const themeBtn = document.getElementById("themeBtn");
+function applyTheme(light) {
+    document.body.classList.toggle("light", light);
+    themeBtn.textContent = light ? "☾" : "☀";
+    document.querySelector('meta[name="theme-color"]').setAttribute("content", light ? "#ffffff" : "#0d0f14");
+}
+applyTheme(localStorage.getItem(THEME_KEY) === "light");
+themeBtn.addEventListener("click", () => {
+    const next = !document.body.classList.contains("light");
+    localStorage.setItem(THEME_KEY, next ? "light" : "dark");
+    applyTheme(next);
+});
+
+let sec = 0, timerId = null, lastTap = 0;
+const timerBtn = document.getElementById("timerBtn");
+function fmt(s) {
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+    return h > 0 ? `${h}h${String(m).padStart(2, "0")}` : `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+}
+timerBtn.addEventListener("click", () => {
+    const now = Date.now();
+    if (now - lastTap < 320) {
+        clearInterval(timerId); timerId = null; sec = 0; timerBtn.textContent = "00:00"; lastTap = 0; return;
+    }
+    lastTap = now;
+    if (timerId) { clearInterval(timerId); timerId = null; timerBtn.style.opacity = "0.65"; }
+    else {
+        timerBtn.style.opacity = "1";
+        timerId = setInterval(() => { sec++; timerBtn.textContent = fmt(sec); }, 1000);
+    }
+});
+
+let wakeLock = null;
+async function requestWake() {
+    try { if ("wakeLock" in navigator && !wakeLock) wakeLock = await navigator.wakeLock.request("screen"); } catch (_) {}
+}
+document.addEventListener("touchstart", requestWake, { once: true, passive: true });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { wakeLock = null; requestWake(); } });
+</script>
+</body>
+</html>
