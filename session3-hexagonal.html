@@ -197,9 +197,9 @@ const SLIDES = [
     title: "Généalogie : DDD → Hexagonal → Clean",
     bullets: [
       ["CHRONOLOGIE", "3 œuvres fondatrices à connaître pour tout entretien d'architecture :"],
-      ["2003 — ERIC EVANS (DDD)", "Le *Blue Book* (560 p.) : la vraie complexité d'un logiciel n'est pas technique, elle est dans la compréhension et la modélisation du métier"],
-      ["2005 — ALISTAIR COCKBURN", "*Ports & Adapters* : la réponse structurelle pour mettre le modèle DDD à l'abri des frameworks et bases de données"],
-      ["2012 — ROBERT C. MARTIN", "*Clean Architecture* : formalise les cercles concentriques, les Use Cases explicites et la *Dependency Rule*"],
+      ["2003 — ERIC EVANS (DDD)", "Le *Blue Book* (560 p.) : la vraie complexité d'un logiciel n'est pas technique, elle est dans la modélisation du métier", "Evans : architecte et fondateur de Domain Language, père du Domain-Driven Design après des décennies sur de grands systèmes financiers/logistiques"],
+      ["2005 — ALISTAIR COCKBURN", "*Ports & Adapters* : la réponse structurelle pour mettre le modèle DDD à l'abri des frameworks et bases de données", "Cockburn : l'un des 17 co-signataires du Manifeste Agile (2001), créateur de la méthode Crystal et référence mondiale sur les Use Cases"],
+      ["2012 — ROBERT C. MARTIN", "*Clean Architecture* : formalise les cercles concentriques, les Use Cases explicites et la *Dependency Rule*", "« Uncle Bob » : co-auteur du Manifeste Agile, père de SOLID et auteur des best-sellers Clean Code et Clean Architecture"],
       ["PORTÉE EN M1", "Aujourd'hui : DDD tactique (Entity, Value Object, Aggregate) ; Session 5 : DDD stratégique (Bounded Contexts)"]
     ]
   },
@@ -210,7 +210,7 @@ const SLIDES = [
       ["HISTOIRE", "Publié en 2005 sur le blog de Cockburn, quasi ignoré pendant 5 ans avant de devenir le standard industriel Java/Kotlin"],
       ["POURQUOI UN HEXAGONE ?", "Zéro signification du chiffre 6 ! Juste une forme géométrique avec assez de facettes pour dessiner plusieurs entrées/sorties à égalité (contrairement au haut/bas du N-Tier)"],
       ["CITATION", "Être piloté indifféremment par un humain, une API, un batch ou **un test automatisé**, en isolation totale de la BDD réelle"],
-      ["EXEMPLE LOCAL", "**Decathlon** (Villeneuve-d'Ascq) et **La Redoute** (Roubaix) structurent leurs backends Java en hexagonal — et co-utilisent **AKHQ** (créé par Ludovic Dehon dans le Nord) : c'est en prod à 15 km d'ici !"]
+      ["EXEMPLE LOCAL", "**Decathlon** (Villeneuve-d'Ascq) et **La Redoute** (Roubaix) structurent leurs backends Java en hexagonal — et co-utilisent **AKHQ** (créé par **Ludovic Dehon**) : en prod à 15 km d'ici !", "Ludovic Dehon (tchiotludo) : architecte logiciel lillois (écosystème retail Nord & Kestra), créateur et mainteneur principal d'AKHQ"],
     ]
   },
   {
@@ -238,7 +238,7 @@ const SLIDES = [
     bullets: [
       ["DÉFINITION", "Contrat de ce que le domaine **EXIGE** du monde extérieur pour accomplir sa tâche (*SPI — Service Provider Interface*)"],
       ["INVERSION DE DÉPENDANCE (DIP)", "L'interface `OrderRepository` est définie **DANS `domain`** avec les types du domaine, mais implémentée **DANS `infrastructure`**"],
-      ["STORY VOGELS (2006)", "Werner Vogels (CTO Amazon, interview ACM Queue) : *« You build it, you run it »* — chaque périmètre maîtrise son contrat"],
+      ["STORY VOGELS (2006)", "**Werner Vogels** (interview ACM Queue) : *« You build it, you run it »* — chaque équipe maîtrise et opère son contrat", "Vogels : ex-chercheur en systèmes distribués à Cornell, VP & CTO d'Amazon.com depuis 2005, architecte clé d'AWS et de Dynamo"],
       ["QUESTION SALLE", "« Le port définit le QUOI, l'adapter définit le COMMENT : qui dicte la signature de la méthode ? » → **Toujours le domaine !**"]
     ]
   },
@@ -391,7 +391,7 @@ const SLIDES = [
     sec: "09 · Comparaison", time: "T+3h04",
     title: "Clean / Onion / Hexagonal — Même combat",
     bullets: [
-      ["DÉDRAMATISER LE JARGON", "En offre d'emploi ou en conférence, ils verront *Hexagonal* (Cockburn 2005), *Onion* (Palermo 2008) et *Clean Architecture* (Uncle Bob 2012)"],
+      ["DÉDRAMATISER LE JARGON", "En offre d'emploi ou en conférence, ils verront *Hexagonal* (Cockburn 2005), *Onion* (**Jeffrey Palermo** 2008) et *Clean Architecture* (Uncle Bob 2012)", "Palermo : architecte logiciel américain (CEO de Clear Measure, ex-board Agile Alliance), a popularisé l'inversion de dépendances dans le monde .NET/Java avec l'Onion"],
       ["DÉNOMINATEUR COMMUN", "95 % identiques : **le métier pur au centre + toutes les flèches de dépendance pointent vers l'intérieur**"],
       ["NUANCES MINEURES", "Clean & Onion détaillent davantage les cercles internes (`Entities` vs `Use Cases` / `Application Services`), Hexagonal insiste sur la symétrie gauche/droite des Ports & Adapters"]
     ]
@@ -586,11 +586,15 @@ function fitAllCards() {
 }
 
 fitAllCards();
-let resizeTimer;
-window.addEventListener("resize", () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => { fitAllCards(); goTo(current, false); }, 80);
-});
+let lastW = deck.clientWidth, lastH = deck.clientHeight;
+function onViewportChange() {
+    if (deck.clientWidth === lastW && deck.clientHeight === lastH) return;
+    lastW = deck.clientWidth; lastH = deck.clientHeight;
+    fitAllCards();
+    goTo(current, false);
+}
+window.addEventListener("resize", onViewportChange);
+if ("ResizeObserver" in window) new ResizeObserver(onViewportChange).observe(deck);
 
 function updateUI(idx) {
     current = idx;

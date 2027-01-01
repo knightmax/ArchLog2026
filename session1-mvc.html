@@ -177,10 +177,10 @@ const SLIDES = [
     sec: "01 · Fondations", time: "T+0h05",
     title: "Pourquoi l'architecture ?",
     bullets: [
-      ["STORY", "Mémo interne Jeff Bezos (Amazon, 2002) — raconté par Steve Yegge", "« Toute communication passe par une interface de service. Pas d'accès BDD direct entre équipes. Quiconque ne le fait pas sera licencié. »"],
+      ["STORY", "Mémo interne **Jeff Bezos** (Amazon, 2002) — révélé par **Steve Yegge** : « Toute donnée passe par une API de service, zéro accès BDD direct entre équipes, sinon licenciement. »", "Bezos : ex-VP D.E. Shaw, fondateur d'Amazon (1994) & Blue Origin · Yegge : ex-Senior Eng Amazon puis Staff Eng Google (13 ans), célèbre pour son Google Platforms Rant (2011)"],
       ["IMPACT", "Force Amazon à penser API-first → naissance directe d'AWS quelques années plus tard"],
       ["QUESTION SALLE", "« Quel rapport entre un mémo RH/organisationnel et l'architecture logicielle ? » → C'est une décision structurante"],
-      ["CITATION", "Ralph Johnson : les décisions qu'on regrette de ne pas avoir prises juste dès le départ"],
+      ["CITATION", "**Ralph Johnson** : « les décisions qu'on regrette de ne pas avoir prises juste dès le départ »", "Johnson : prof à l'Univ. Illinois (UIUC), co-auteur mythique du Gang of Four (Design Patterns, 1994) et pionnier du refactoring Smalltalk"],
       ["5 QUALITÉS", "Maintenabilité (10+ ans) · Évolutivité · Testabilité sans tout déployer · Collaboration multi-équipes · Performance structurelle"]
     ]
   },
@@ -188,7 +188,7 @@ const SLIDES = [
     sec: "01 · Fondations", time: "T+0h12",
     title: "Coût du changement (Boehm)",
     bullets: [
-      ["RÉFÉRENCE", "Barry Boehm (1981) — publié avant le Web et l'Agile, pourtant toujours vérifié"],
+      ["RÉFÉRENCE", "**Barry Boehm** (1981) — publié avant le Web et l'Agile, pourtant toujours vérifié", "Boehm (1935-2022) : directeur génie logiciel chez TRW puis à la DARPA, prof à USC, père du modèle en spirale et de COCOMO (estimation des coûts)"],
       ["ÉCHELLE", "Corriger un défaut structurel : ×1 en conception → ×6 en dev → ×15 en test → ×100 en prod"],
       ["EXEMPLE LOCAL", "ADEO (maison mère Leroy Merlin, Lezennes) — refonte du catalogue produit pour 45 pays", "Modèle historique sans séparation claire : toucher une table cassait des dizaines d'intégrations → chantier sur plusieurs années"],
       ["MESSAGE CLÉ", "L'architecture = un investissement aujourd'hui pour aplatir la courbe du changement demain"],
@@ -199,9 +199,9 @@ const SLIDES = [
     sec: "01 · Fondations", time: "T+0h18",
     title: "Qu'est-ce que l'architecture ?",
     bullets: [
-      ["DÉFINITION FOWLER", "« Les décisions structurantes difficiles et coûteuses à changer une fois prises »"],
-      ["IEEE 1471", "Composants fondamentaux + relations entre eux + principes qui guident leur évolution"],
-      ["ROBERT C. MARTIN", "Une bonne architecture maximise le nombre de décisions NON encore prises (différer le choix BDD, framework, broker)"],
+      ["DÉFINITION FOWLER", "**Martin Fowler** : « Les décisions structurantes difficiles et coûteuses à changer une fois prises »", "Fowler : Chief Scientist chez ThoughtWorks, co-auteur du Manifeste Agile (2001), auteur des bibles Refactoring et PoEAA"],
+      ["IEEE 1471 & BOOCH", "Composants fondamentaux + relations + principes d'évolution (**Grady Booch** : choix coûteux à modifier)", "Booch : Chief Scientist chez Rational puis IBM Fellow, co-créateur d'UML (avec Rumbaugh & Jacobson)"],
+      ["ROBERT C. MARTIN", "Une bonne architecture maximise le nombre de décisions NON encore prises (différer le choix BDD, framework, broker)", "« Uncle Bob » : co-signataire du Manifeste Agile, formalisateur de SOLID, auteur de Clean Code (2008) et Clean Architecture (2017)"],
       ["ARCHITECTURE ≠ DESIGN", "Changer un nom de variable ou un tri = design local ; choisir comment le métier parle à la BDD = architecture"],
       ["RÈGLE DU COURS", "Pas de « meilleure architecture » universelle — uniquement des compromis adaptés à un contexte"]
     ]
@@ -232,7 +232,7 @@ const SLIDES = [
     sec: "02 · Dette Technique", time: "T+0h36",
     title: "Dette technique",
     bullets: [
-      ["MÉTAPHORE", "Ward Cunningham (1992) : emprunter = livrer plus vite aujourd'hui, mais payer des intérêts (ralentissement) à chaque sprint suivant"],
+      ["MÉTAPHORE", "**Ward Cunningham** (1992) : emprunter = livrer plus vite aujourd'hui, mais payer des intérêts à chaque sprint suivant", "Cunningham : inventeur du tout premier Wiki (WikiWikiWeb, 1994), co-auteur du Manifeste Agile et pionnier d'Extreme Programming avec Kent Beck"],
       ["ATTENTION", "Du code sale écrit par négligence sans comprendre n'est pas un emprunt stratégique, c'est juste un défaut"],
       ["QUADRANT DE FOWLER", "Croise Prudent vs Imprudent × Délibéré vs Involontaire", "Délibéré + Prudent : « On livre en H2 pour valider le besoin, on isole pour migrer vers Postgres en S4 »"],
       ["DANGER", "Imprudent + Délibéré (« Pas le temps pour le design ») → faillite technique, vélocité qui tend vers zéro"],
@@ -247,14 +247,14 @@ const SLIDES = [
       ["REPÈRES CLÉS", "70s Monolithe · 80s Client-Serveur · 90s N-Tier · 2000s SOA/ESB (couplage central lourd)"],
       ["TOURNANT MÉTIER", "Evans 2003 (DDD) → Cockburn 2005 (Hexagonal) → Martin 2012 (Clean) : remettre le domaine au centre"],
       ["TOURNANT DISTRIBUÉ", "Fowler & Lewis 2014 (Microservices) → retour de balancier années 2020 : Modular Monolith (« Monolith First »)"],
-      ["REPÈRE CULTUREL", "Parnas (1972) sur le masquage d'information = ancêtre direct de tous nos modules modernes"]
+      ["REPÈRE CULTUREL", "**David Parnas** (1972) sur le masquage d'information = ancêtre direct de tous nos modules modernes", "Parnas : prof émérite (CMU, McMaster), père de l'encapsulation modulaire (information hiding) et pionnier de l'ingénierie logicielle sûre"]
     ]
   },
   {
     sec: "03 · Conway", time: "T+0h55",
     title: "Loi de Conway (1968)",
     bullets: [
-      ["CITATION", "Melvin Conway (Datamation, 1968) : l'architecture d'un logiciel finit toujours par copier la structure de communication de l'organisation"],
+      ["CITATION", "**Melvin Conway** (*Datamation*, 1968) : l'architecture d'un logiciel finit toujours par copier la structure de communication de l'organisation", "Conway : informaticien américain, pionnier des coroutines et compilateurs COBOL (années 60) ; son papier refusé par Harvard Business Review est devenu culte"],
       ["HISTOIRE", "Ignorée pendant 30 ans, redécouverte avec l'explosion des microservices dans les années 2010"],
       ["AMAZON", "Two-pizza teams (6-8 personnes autonomes de bout en bout) → produit naturellement des services découplés"],
       ["QUESTION SALLE", "« 1 équipe unique de 20 devs backend produit quoi ? » → 1 monolithe. « 4 équipes de 5 devs ? » → 4 services"],
@@ -287,7 +287,7 @@ const SLIDES = [
     sec: "04 · MVC", time: "T+1h15",
     title: "Model View Controller",
     bullets: [
-      ["ORIGINE", "Trygve Reenskaug (1979, Xerox PARC sur Smalltalk-80) — pensé initialement pour les interfaces graphiques desktop"],
+      ["ORIGINE", "**Trygve Reenskaug** (1979, Xerox PARC sur Smalltalk-80) — pensé initialement pour les interfaces graphiques desktop", "Reenskaug (1930-2024) : chercheur norvégien (SINTEF / Univ. Oslo), a inventé MVC comme chercheur invité au Xerox PARC dans l'équipe d'Alan Kay"],
       ["3 RÔLES", "Model = état + règles métier · View = représentation (HTML ou JSON en API REST) · Controller = chef d'orchestre d'entrée"],
       ["VARIANTES À CONNAÎTRE", "MVP (Presenter pilote une vue passive) · MVVM (data-binding front React/Vue/Angular) · MVC2 Front Controller (Spring MVC)"],
       ["EN API REST", "La « View » n'est plus une page JSP/Thymeleaf, c'est la représentation JSON sérialisée à partir d'un DTO"],
@@ -375,7 +375,7 @@ const SLIDES = [
     sec: "05 · OCP", time: "T+2h13",
     title: "O — Open / Closed Principle",
     bullets: [
-      ["ORIGINE", "Bertrand Meyer (1988) : ouvert à l'extension (nouveaux comportements), fermé à la modification (ne pas réouvrir le code testé existant)"],
+      ["ORIGINE", "**Bertrand Meyer** (1988) : ouvert à l'extension (nouveaux comportements), fermé à la modification (ne pas réouvrir le code testé existant)", "Meyer : informaticien français (Polytechnique, prof à l'ETH Zurich), créateur du langage Eiffel et du Design by Contract (pré/post-conditions)"],
       ["CODE À L'ÉCRAN", "Cascade de `if (c.type == GOLD) ... else if (SILVER)` → chaque nouveau tarif étudiant/boursier/personnel oblige à modifier et retester la méthode centrale"],
       ["PATTERN ASSOCIÉ", "Polymorphisme / **Design Pattern Strategy** (`DiscountPolicy` interface + 1 classe par règle tarifaire)"],
       ["NUANCE PRAGMATIQUE", "Ne pas sur-abstraire dès le jour 1 s'il n'y a que 2 cas stables ; appliquer OCP là où l'axe de variation métier est avéré"],
@@ -386,7 +386,7 @@ const SLIDES = [
     sec: "05 · LSP", time: "T+2h20",
     title: "L — Liskov Substitution Principle",
     bullets: [
-      ["ORIGINE", "Barbara Liskov (1987, prix Turing) : tout code utilisant un type parent `T` doit fonctionner sans surprise avec n'importe quel sous-type `S`"],
+      ["ORIGINE", "**Barbara Liskov** (1987) : tout code utilisant un type parent `T` doit fonctionner sans surprise avec n'importe quel sous-type `S`", "Liskov : professeure au MIT, pionnière des premiers doctorats CS féminins aux USA (1968), Prix Turing 2008 pour l'abstraction de données (CLU) et le distribué"],
       ["PIÈGE CLASSIQUE", "`Square extends Rectangle` : mathématiquement un carré est un rectangle, mais **comportementalement** en objet mutable c'est faux !"],
       ["EXPLICATION CODE", "`setWidth(5)` puis `setHeight(4)` : un client de `Rectangle` attend `area() == 20`, `Square` écrase le côté et renvoie `16` → contrat brisé"],
       ["SYMPTÔMES EN PROD", "Sous-classe qui lance `UnsupportedOperationException` ou `if (obj instanceof SpecialSubClass)` dans le code appelant"],
@@ -620,11 +620,15 @@ function fitAllCards() {
 }
 
 fitAllCards();
-let resizeTimer;
-window.addEventListener("resize", () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => { fitAllCards(); goTo(current, false); }, 80);
-});
+let lastW = deck.clientWidth, lastH = deck.clientHeight;
+function onViewportChange() {
+    if (deck.clientWidth === lastW && deck.clientHeight === lastH) return;
+    lastW = deck.clientWidth; lastH = deck.clientHeight;
+    fitAllCards();
+    goTo(current, false);
+}
+window.addEventListener("resize", onViewportChange);
+if ("ResizeObserver" in window) new ResizeObserver(onViewportChange).observe(deck);
 
 function updateUI(idx) {
     current = idx;

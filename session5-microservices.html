@@ -187,11 +187,10 @@ const SLIDES = [
     sec: "01 · Contexte", time: "T+0h12",
     title: "Jalons historiques : Microservices & EDA",
     bullets: [
-      ["1968 → 2006", "Conway (structure équipe = structure système) → Werner Vogels chez AWS : *« You Build It, You Run It »*"],
-      ["2009 — FLICKR (VELOCITY CONF)", "John Allspaw & Paul Hammond annoncent **« 10+ Deploys Per Day »** devant une salle sidérée (la norme était 1 release/trimestre) → acte de naissance du mouvement **DevOps**"],
-      ["2011 — KAFKA (LINKEDIN)", "Créé pour absorber des milliards d'événements d'activité par jour là où les brokers JMS classiques s'écroulaient"],
-      ["2014 & 2015", "Fowler & Lewis nomment les *Microservices* (2014) · Google open-source **Kubernetes** (2015, héritier de *Borg* qui gérait 2 milliards de conteneurs/semaine depuis 2003)"],
-      ["2019 — DATA MESH", "Zhamak Dehghani (ThoughtWorks) applique les Bounded Contexts aux données analytiques"]
+      ["1968 → 2006", "**Melvin Conway** (loi org = archi) → **Werner Vogels** chez Amazon : *« You Build It, You Run It »*", "Vogels : chercheur systèmes distribués (Cornell) devenu VP & CTO d'Amazon depuis 2005, visage technique mondial d'AWS"],
+      ["2009 — FLICKR (VELOCITY CONF)", "**John Allspaw & Paul Hammond** annoncent **« 10+ Deploys Per Day »** devant une salle sidérée → naissance du mouvement **DevOps**", "Allspaw : VP Eng Flickr puis CTO d'Etsy (pionnier de la résilience et du post-mortem sans blâme) · Hammond : Director of Engineering chez Flickr"],
+      ["2014 & 2015", "**Fowler & James Lewis** définissent les *Microservices* (2014) · Google open-source **Kubernetes** (2015, issu de *Borg* : 2 Md de conteneurs/semaine)", "Fowler & Lewis : Principal Consultants chez ThoughtWorks dont l'article commun de mars 2014 a posé le standard mondial des microservices"],
+      ["2019 — DATA MESH", "**Zhamak Dehghani** applique les Bounded Contexts et le produit autonome à la donnée analytique", "Dehghani : ex-directrice technologies émergentes chez ThoughtWorks, inventrice du Data Mesh et fondatrice de Nextdata"],
     ]
   },
   {
@@ -200,7 +199,7 @@ const SLIDES = [
     bullets: [
       ["DÉFINITION", "**1 seul artefact déployé** (1 JVM `unicafe-app`), mais découpé en **modules métier étanches** (`catalogue`, `commande`, `fidelite`) communiquant uniquement par contrats publics (`*-api`) ou événements"],
       ["TENDANCE INDUSTRIELLE LOURDE", "Shopify (3 millions de lignes Ruby en Modular Monolith), StackOverflow, et le fameux retour arrière d'Amazon Prime Video Monitoring (-90 % de coût infra en regroupant des microservices bavards)"],
-      ["PHILOSOPHIE FOWLER", "*Monolith First* : on maîtrise d'abord ses frontières métier en mémoire avant d'ajouter la latence et les pannes du réseau"]
+      ["PHILOSOPHIE FOWLER", "**Martin Fowler** (*Monolith First*, 2015) : on maîtrise d'abord ses frontières métier en mémoire avant de payer le coût du réseau", "Fowler : Chief Scientist ThoughtWorks, co-auteur du Manifeste Agile et auteur de Refactoring / Enterprise Integration Patterns"],
     ]
   },
   {
@@ -226,7 +225,7 @@ const SLIDES = [
     title: "Systèmes distribués & les 8 Fallacies",
     bullets: [
       ["CHOC DU RÉSEAU", "Remplacer un appel de méthode Java (quelques nanosecondes, fiable) par un appel réseau change toutes les lois de la physique"],
-      ["8 FALLACIES (PETER DEUTSCH, SUN 1994)", "Croire que : le réseau est fiable · la latence est nulle · la bande passante est infinie · le réseau est sûr · la topologie ne change pas..."],
+      ["8 FALLACIES (PETER DEUTSCH, SUN 1994)", "Croire que : le réseau est fiable · la latence est nulle · la bande passante est infinie · le réseau est sûr · la topologie ne change pas...", "L. Peter Deutsch : Sun Fellow (ex-Xerox PARC sur Smalltalk/Lisp VM) ; a posé 7 fallacies en 1994, complétées à 8 par James Gosling (créateur de Java)"],
       ["PANNES PARTIELLES", "Le cas cauchemar : la requête est partie, le serveur distant a exécuté l'action, mais le câble coupe sur la réponse → **timeout : a-t-il réussi ou échoué ?**"]
     ]
   },
@@ -234,7 +233,7 @@ const SLIDES = [
     sec: "03 · CAP", time: "T+0h56",
     title: "Théorème CAP (Eric Brewer, 2000)",
     bullets: [
-      ["LES 3 LETTRES", "**C**onsistency (tous les nœuds lisent la même valeur au même instant) · **A**vailability (toute requête reçoit une réponse non-erreur) · **P**artition Tolerance (survit à une coupure réseau entre nœuds)"],
+      ["LES 3 LETTRES", "**C**onsistency · **A**vailability · **P**artition Tolerance — formulé par **Eric Brewer** (keynote PODC 2000)", "Brewer : professeur à UC Berkeley, co-fondateur d'Inktomi, aujourd'hui VP Infrastructure chez Google (figure clé de Kubernetes et du Cloud Native)"],
       ["IDÉE REÇUE À CORRIGER", "On ne choisit PAS « 2 parmi 3 » au calme : sur un réseau réel, **les partitions (P) arrivent qu'on le veuille ou non** !"],
       ["LE VRAI CHOIX EN CAS DE COUPURE", "**CP** (on refuse d'écrire/répondre plutôt que de risquer une donnée fausse : paiement bancaire, stock critique) vs **AP** (on accepte de répondre même légèrement désynchronisé : panier e-commerce, points fidélité)"]
     ]
@@ -271,11 +270,11 @@ const SLIDES = [
     sec: "05 · Kafka", time: "T+1h25",
     title: "Apache Kafka — Concepts fondamentaux",
     bullets: [
-      ["STORY LINKEDIN (2010)", "Jay Kreps, Neha Narkhede & Jun Rao créent Kafka ; nommé d'après l'écrivain **Franz Kafka** car *« c'est un système optimisé pour l'écriture »*"],
+      ["STORY LINKEDIN (2010)", "**Jay Kreps, Neha Narkhede & Jun Rao** créent Kafka ; nommé d'après l'écrivain **Franz Kafka** (*« système optimisé pour l'écriture »*)", "Les 3 ingénieurs data/infra de LinkedIn ont open-sourcé Kafka en 2011 puis co-fondé Confluent en 2014 (Kreps CEO, Narkhede CTO, Rao co-fondateur)"],
       ["DIFFÉRENCE MAJEURE AVEC RABBITMQ", "Kafka n'est PAS une file qui supprime le message dès qu'il est lu : c'est un **journal distribué immuable (append-only log)** conservé sur disque (7 jours, 1 mois...)"],
       ["5 MOTS-CLÉS À MAÎTRISER", "**Topic** (`order-events`) · **Partition** (parallélisme) · **Offset** (marque-page propre à chaque groupe) · **Producer** · **Consumer Group**"],
       ["CONSÉQUENCE GÉNIALE DES CONSUMER GROUPS", "`unicafe-kitchen-group` et `unicafe-loyalty-group` lisent **tous les deux** 100 % des événements `order-events` à leur propre rythme, sans se voler les messages !"],
-      ["ANCRAGE LOCAL", "Visualisé en TP avec **AKHQ** (`:8090`), créé dans le Nord par Ludovic Dehon et utilisé chez Decathlon & La Redoute"]
+      ["ANCRAGE LOCAL", "Visualisé en TP avec **AKHQ** (`:8090`), créé par **Ludovic Dehon** et utilisé chez Decathlon & La Redoute", "Ludovic Dehon (tchiotludo) : architecte logiciel lillois (écosystème retail Nord & Kestra), créateur d'AKHQ"],
     ]
   },
   {
@@ -365,7 +364,7 @@ const SLIDES = [
     sec: "08 · Résilience", time: "T+2h45",
     title: "Patterns de résilience",
     bullets: [
-      ["POSTULAT", "« Everything fails, all the time » (Werner Vogels) — on ne cherche plus à éviter toute panne, mais à **empêcher la cascade**"],
+      ["POSTULAT", "« Everything fails, all the time » (**Werner Vogels**) & patterns popularisés par **Michael Nygard** (*Release It!*, 2007)", "Vogels : CTO d'Amazon depuis 2005 · Nygard : architecte systèmes critiques, a transféré Circuit Breaker et Bulkhead de l'industrie électrique/navale au logiciel"],
       ["TIMEOUT (LE PLUS OUBLIÉ !)", "Toujours borner un appel réseau (ex. 2s sur stub gRPC) : sans timeout, un partenaire lent sature 100 % de vos threads en 10 secondes"],
       ["CIRCUIT BREAKER (3 ÉTATS)", "`Closed` (normal) → après N échecs bascule `Open` (échoue immédiatement en 0 ms + fallback, laisse le service distant respirer) → `Half-Open` (1 requête sonde pour refermer)"],
       ["BULKHEAD & DLQ", "**Bulkhead** = cloisons étanches du Titanic (isoler les pools de ressources) · **Dead Letter Queue** = voie de garage Kafka pour isoler un message poison sans bloquer toute la partition"]
@@ -436,7 +435,7 @@ const SLIDES = [
     sec: "11 · Documentation", time: "T+3h33",
     title: "C4 Model (Simon Brown)",
     bullets: [
-      ["ANALOGIE GOOGLE MAPS", "On ne met pas les rues piétonnes sur une mappemonde : 4 niveaux de zoom adaptés à l'interlocuteur"],
+      ["ANALOGIE GOOGLE MAPS", "Créé par **Simon Brown** : on ne met pas les rues piétonnes sur une mappemonde → 4 niveaux de zoom adaptés au public", "Brown : architecte indépendant britannique, auteur de Software Architecture for Developers et créateur du C4 Model et de Structurizr"],
       ["L1 — SYSTEM CONTEXT (ATTENDU AU DOSSIER !)", "Vue hélicoptère : Étudiant Web, Étudiant Mobile, Personnel Cuisine autour de la boîte `UniCafé`"],
       ["L2 — CONTAINERS (ATTENDU AU DOSSIER !)", "Zoom technique : Application Spring Boot (`REST :8080`, `gRPC :9090`), PostgreSQL 17, Broker Kafka, Grafana LGTM et protocoles sur chaque flèche"],
       ["L3 / L4", "Components (nos modules internes Catalogue / Commande / Fidélité) et Code (UML ciblé uniquement si pertinent)"]
@@ -484,7 +483,7 @@ const SLIDES = [
     sec: "Cas concret · Atelier", time: "T+3h53",
     title: "Event Storming UniCafé (Exercice interactif)",
     bullets: [
-      ["ANIMATION EN SALLE (5-7 MIN)", "Avant de lire le tableau ensemble, faire proposer à l'oral tous les événements métier d'une commande cafétéria"],
+      ["ANIMATION EN SALLE (5-7 MIN)", "Atelier inventé par **Alberto Brandolini** (2013) : faire proposer à l'oral tous les événements métier d'une commande cafétéria", "Brandolini : consultant DDD italien, créateur de la méthode visuelle Event Storming (post-its orange) pour découvrir les Bounded Contexts avec le métier"],
       ["CONVENTION DDD", "Toujours un verbe au **passé** : `CommandeValidée` → déclenche Cuisine (préparer) & Fidélité (+points) · `CommandePrêteÀRetirer` → notifie l'étudiant · `CommandeRetirée` → clôt le cycle"],
       ["RÉVÉLATION DES BOUNDED CONTEXTS", "Demander : *« Qui est propriétaire de chaque événement ? »* → Les frontières des modules `Catalogue`, `Commande`, `Retrait/Cuisine` et `Fidélité` apparaissent naturellement sans parler technique !"]
     ]
@@ -585,11 +584,15 @@ function fitAllCards() {
 }
 
 fitAllCards();
-let resizeTimer;
-window.addEventListener("resize", () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => { fitAllCards(); goTo(current, false); }, 80);
-});
+let lastW = deck.clientWidth, lastH = deck.clientHeight;
+function onViewportChange() {
+    if (deck.clientWidth === lastW && deck.clientHeight === lastH) return;
+    lastW = deck.clientWidth; lastH = deck.clientHeight;
+    fitAllCards();
+    goTo(current, false);
+}
+window.addEventListener("resize", onViewportChange);
+if ("ResizeObserver" in window) new ResizeObserver(onViewportChange).observe(deck);
 
 function updateUI(idx) {
     current = idx;
